@@ -14,6 +14,7 @@ function mostrar() {
 
   $("#login").classList.toggle("d-none", Boolean(vista));
   $("#app").classList.toggle("d-none", !vista);
+  if (!vista) $("#captcha").checked = false; // el captcha se desmarca al salir
 
   $$(".view").forEach((v) => v.classList.toggle("show", v === vista));
   $$(".sidebar a").forEach((a) => a.classList.toggle("active", a.hash === location.hash));
@@ -33,6 +34,7 @@ function aplicarMarca() {
       e.src = marca.logo;
       e.classList.remove("d-none");
     });
+    $$(".js-logo-generico").forEach((e) => e.classList.add("d-none"));
   }
 }
 
@@ -75,6 +77,74 @@ $$(".content form:not(#form-marca)").forEach((form) =>
     avisar("Demo: no se guardan datos");
   })
 );
+
+// Olvidé mi contraseña (simulado)
+$("#form-olvido").addEventListener("submit", (event) => {
+  event.preventDefault();
+  bootstrap.Modal.getOrCreateInstance($("#modal-olvido")).hide();
+  event.target.reset();
+  avisar("Demo: no se envían correos");
+});
+
+// Registros en ventanas modales: cerrar, limpiar y avisar
+$$(".js-registro").forEach((form) =>
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    bootstrap.Modal.getOrCreateInstance(form.closest(".modal")).hide();
+    form.reset();
+    avisar("Demo: no se guardan datos");
+  })
+);
+
+// Año del pie de página
+$$(".js-anio").forEach((e) => (e.textContent = new Date().getFullYear()));
+
+// Menú: deslizable en celular y tablet, ocultable en PC (se recuerda la elección)
+const menu = $("#menu");
+const btnMenu = $("#btn-menu");
+const esPC = matchMedia("(min-width: 992px)");
+const offcanvas = bootstrap.Offcanvas.getOrCreateInstance(menu);
+
+function marcarMenu(abierto) {
+  btnMenu.setAttribute("aria-expanded", String(abierto));
+}
+
+function estadoMenu() {
+  marcarMenu(esPC.matches ? !$("#app").classList.contains("menu-oculto") : menu.classList.contains("show"));
+}
+
+$("#app").classList.toggle("menu-oculto", localStorage.getItem("erpdento-menu") === "oculto");
+
+btnMenu.addEventListener("click", () => {
+  if (!esPC.matches) return offcanvas.toggle();
+  const oculto = $("#app").classList.toggle("menu-oculto");
+  localStorage.setItem("erpdento-menu", oculto ? "oculto" : "visible");
+  estadoMenu();
+});
+
+menu.addEventListener("show.bs.offcanvas", () => marcarMenu(true));
+menu.addEventListener("hide.bs.offcanvas", () => marcarMenu(false));
+
+// Al cambiar el tamaño de la ventana no debe quedar fondo oscuro ni menú bloqueado
+esPC.addEventListener("change", () => {
+  estadoMenu();
+  if (!esPC.matches) return;
+  offcanvas.hide();
+  setTimeout(() => {
+    if (!esPC.matches) return;
+    offcanvas.hide();
+    $$(".offcanvas-backdrop").forEach((fondo) => fondo.remove());
+    menu.classList.remove("show", "showing", "hiding");
+    document.body.style.removeProperty("overflow");
+    document.body.style.removeProperty("padding-right");
+    estadoMenu();
+  }, 400);
+});
+
+estadoMenu();
+
+// En celular el menú se cierra al tocar cualquier opción, incluida la actual
+$$(".sidebar a").forEach((enlace) => enlace.addEventListener("click", () => offcanvas.hide()));
 
 $$("[data-demo]").forEach((boton) =>
   boton.addEventListener("click", () => avisar("Disponible en el sistema final"))
