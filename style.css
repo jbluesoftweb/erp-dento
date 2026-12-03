@@ -73,3 +73,4 @@ h3 { font-size: 1.1rem; }
   #app.menu-oculto .sidebar { display: none; }
   .content { padding: 1.5rem 2rem; }
 }
+.modal .modal-body { align-content: start; gap: 0.9rem !important; }
