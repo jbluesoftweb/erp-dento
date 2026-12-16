@@ -17,7 +17,8 @@ function mostrar() {
   if (!vista) $("#captcha").checked = false; // el captcha se desmarca al salir
 
   $$(".view").forEach((v) => v.classList.toggle("show", v === vista));
-  $$(".sidebar a").forEach((a) => a.classList.toggle("active", a.hash === location.hash));
+  const seccion = id === "odontograma" ? "#pacientes" : location.hash; // el odontograma pertenece a Pacientes
+  $$(".sidebar a").forEach((a) => a.classList.toggle("active", a.hash === seccion));
 
   bootstrap.Offcanvas.getInstance($("#menu"))?.hide();
   window.scrollTo(0, 0);
@@ -153,7 +154,7 @@ $$("[data-demo]").forEach((boton) =>
 $("#buscar").addEventListener("input", (event) => {
   const texto = event.target.value.toLowerCase();
   $$("#tabla-pacientes tr").forEach((fila) =>
-    fila.classList.toggle("d-none", !fila.textContent.toLowerCase().includes(texto))
+    fila.classList.toggle("d-none", ![...fila.cells].slice(0, 2).some((c) => c.textContent.toLowerCase().includes(texto)))
   );
 });
 
