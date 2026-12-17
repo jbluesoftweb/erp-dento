@@ -283,6 +283,168 @@ $("#consulta-btn-odontograma").addEventListener("click", () => {
   modalConsulta.hide();
 });
 
+// ---------- Caja ----------
+// Datos en memoria (demo). Pensado para migrar a una base de datos:
+//   tabla cajas (id, fecha, estado) y tabla pagos (id, caja_id, paciente, metodo, monto, estado).
+// El total de cada caja no se guarda: siempre se calcula sumando sus pagos.
+const METODOS = ["Efectivo", "Yape", "Plin", "Tarjeta", "Transferencia", "Otro"];
+
+function diaHace(dias) {
+  const d = new Date();
+  d.setDate(d.getDate() - dias);
+  return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
+}
+
+const pago = (paciente, metodo, monto) => ({ paciente, metodo, monto, estado: "Terminado" });
+
+const cajas = [
+  {
+    fecha: diaHace(0),
+    estado: "Abierta",
+    pagos: [
+      pago("Paciente Uno", "Efectivo", 80),
+      pago("Paciente Dos", "Yape", 150),
+      pago("Paciente Tres", "Plin", 60),
+      pago("Paciente Cuatro", "Tarjeta", 200),
+      pago("Paciente Cinco", "Transferencia", 120),
+    ],
+  },
+  {
+    fecha: diaHace(1),
+    estado: "Cerrada",
+    pagos: [pago("Paciente Seis", "Efectivo", 100), pago("Paciente Dos", "Yape", 80), pago("Paciente Siete", "Tarjeta", 250)],
+  },
+  {
+    fecha: diaHace(2),
+    estado: "Cerrada",
+    pagos: [pago("Paciente Tres", "Efectivo", 60), pago("Paciente Ocho", "Transferencia", 180)],
+  },
+  {
+    fecha: diaHace(3),
+    estado: "Cerrada",
+    pagos: [
+      pago("Paciente Uno", "Plin", 50),
+      pago("Paciente Cuatro", "Efectivo", 120),
+      pago("Paciente Nueve", "Otro", 40),
+      pago("Paciente Cinco", "Yape", 90),
+    ],
+  },
+];
+
+const soles = (monto) => `S/ ${monto.toFixed(2)}`;
+const fechaCorta = (iso) => iso.split("-").reverse().join("/");
+const sumar = (pagos) => pagos.reduce((total, p) => total + p.monto, 0);
+const porMetodo = (caja, metodo) => sumar(caja.pagos.filter((p) => p.metodo === metodo));
+const badgeCaja = (estado) =>
+  estado === "Abierta"
+    ? `<span class="badge text-bg-warning">Abierta</span>`
+    : `<span class="badge text-bg-secondary"><i class="bi bi-lock-fill"></i> Cerrada</span>`;
+
+let cajaActual = null; // caja que se ve en el Detalle
+
+function listarCajas() {
+  $("#tabla-cajas").innerHTML = cajas
+    .map(
+      (caja, i) =>
+        `<tr><td>${i + 1}</td><td>${fechaCorta(caja.fecha)}</td><td>${soles(sumar(caja.pagos))}</td><td>${badgeCaja(caja.estado)}</td>` +
+        `<td><button type="button" class="btn btn-sm btn-outline-light js-detalle-caja" data-caja="${i}"><i class="bi bi-list-ul"></i> Detalle</button></td></tr>`
+    )
+    .join("");
+}
+
+function diferenciaCaja() {
+  const campo = $("#caja-efectivo");
+  const salida = $("#caja-diferencia");
+  salida.classList.toggle("d-none", campo.value === "");
+  if (campo.value === "") return;
+  const diferencia = Math.round((Number(campo.value) - porMetodo(cajaActual, "Efectivo")) * 100) / 100;
+  const signo = diferencia > 0 ? "+" : diferencia < 0 ? "−" : "";
+  const nota = diferencia > 0 ? " (sobra)" : diferencia < 0 ? " (falta)" : "";
+  salida.textContent = `Diferencia: ${signo}${soles(Math.abs(diferencia))}${nota}`;
+  salida.classList.toggle("text-success", diferencia === 0);
+  salida.classList.toggle("text-warning", diferencia !== 0);
+}
+
+function detalleCaja() {
+  const caja = cajaActual;
+  const abierta = caja.estado === "Abierta";
+  $("#caja-detalle-titulo").textContent = `Detalle de caja · ${fechaCorta(caja.fecha)}`;
+  $("#caja-pagos").innerHTML = caja.pagos
+    .map(
+      (p, i) =>
+        `<tr><td>${i + 1}</td><td>${p.paciente}</td><td>${p.metodo}</td><td>${soles(p.monto)}</td>` +
+        `<td><span class="badge text-bg-success">${p.estado}</span></td>` +
+        (abierta ? `<td><button type="button" class="btn btn-sm btn-outline-light js-editar-pago" data-pago="${i}"><i class="bi bi-pencil"></i> Editar</button></td>` : "") +
+        `</tr>`
+    )
+    .join("");
+  $("#caja-total").textContent = soles(sumar(caja.pagos));
+  $$(".js-caja-editable").forEach((celda) => celda.classList.toggle("d-none", !abierta));
+  $("#caja-metodos").innerHTML = METODOS.filter((m) => porMetodo(caja, m) > 0)
+    .map((m) => `<li><span>${m}</span><b>${soles(porMetodo(caja, m))}</b></li>`)
+    .join("");
+
+  $("#caja-aviso-cerrada").classList.toggle("d-none", abierta);
+  $("#caja-btn-reabrir").classList.toggle("d-none", abierta);
+  $("#form-cerrar-caja").classList.toggle("d-none", !abierta);
+  $("#caja-esperado").textContent = soles(porMetodo(caja, "Efectivo"));
+  diferenciaCaja();
+  $("#caja-detalle").classList.remove("d-none");
+}
+
+$("#tabla-cajas").addEventListener("click", (event) => {
+  const boton = event.target.closest(".js-detalle-caja");
+  if (!boton) return;
+  const caja = cajas[boton.dataset.caja];
+  if (caja !== cajaActual) $("#caja-efectivo").value = "";
+  cajaActual = caja;
+  detalleCaja();
+  $("#caja-detalle").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+$("#caja-efectivo").addEventListener("input", diferenciaCaja);
+
+$("#form-cerrar-caja").addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!confirm("Al cerrar la caja ya no se podrán editar los pagos de este día. ¿Desea continuar?")) return;
+  cajaActual.estado = "Cerrada";
+  $("#caja-efectivo").value = "";
+  listarCajas();
+  detalleCaja();
+  avisar("Caja cerrada · Demo: no se guardan datos");
+});
+
+// En el sistema final solo el Administrador podrá reabrir una caja cerrada
+$("#caja-btn-reabrir").addEventListener("click", () => {
+  if (!confirm("Al reabrir la caja se podrán volver a editar los pagos de este día. ¿Desea continuar?")) return;
+  cajaActual.estado = "Abierta";
+  listarCajas();
+  detalleCaja();
+  avisar("Caja reabierta · Demo: no se guardan datos");
+});
+
+// Editar pago (solo con la caja abierta): reutiliza el modal de Pagos con los datos cargados (demo, no guarda)
+$("#caja-pagos").addEventListener("click", (event) => {
+  const boton = event.target.closest(".js-editar-pago");
+  if (!boton || cajaActual.estado !== "Abierta") return;
+  const p = cajaActual.pagos[boton.dataset.pago];
+  const [paciente, , monto] = $$("#modal-pago input");
+  paciente.value = p.paciente;
+  monto.value = p.monto.toFixed(2);
+  $("#modal-pago select").value = p.metodo;
+  $("#modal-pago-titulo").textContent = "Editar pago";
+  bootstrap.Modal.getOrCreateInstance($("#modal-pago")).show();
+});
+
+// Al cerrar una edición, el modal vuelve a ser «Nuevo pago»
+$("#modal-pago").addEventListener("hidden.bs.modal", () => {
+  if ($("#modal-pago-titulo").textContent !== "Editar pago") return;
+  $("#modal-pago form").reset();
+  $("#modal-pago-titulo").textContent = "Nuevo pago";
+});
+
+listarCajas();
+
 window.addEventListener("hashchange", mostrar);
 aplicarMarca();
 mostrar();

@@ -217,6 +217,32 @@
 
     <section id="caja" class="view">
       <h2>Caja y estadísticas</h2>
+      <div class="card p-3 mb-3">
+        <h3>Cajas</h3>
+        <div class="table-responsive"><table class="table align-middle"><thead><tr><th>N°</th><th>Fecha</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody id="tabla-cajas"></tbody></table></div>
+      </div>
+
+      <div id="caja-detalle" class="card p-3 mb-3 caja-detalle d-none">
+        <h3 id="caja-detalle-titulo">Detalle de caja</h3>
+        <div class="table-responsive"><table class="table align-middle"><thead><tr><th>N°</th><th>Paciente</th><th>Método</th><th>Monto</th><th>Estado</th><th class="js-caja-editable">Acciones</th></tr></thead>
+          <tbody id="caja-pagos"></tbody>
+          <tfoot><tr><th colspan="3">Total</th><th id="caja-total"></th><th></th><th class="js-caja-editable"></th></tr></tfoot></table></div>
+
+        <h4 class="caja-subtitulo">Total por método</h4>
+        <ul id="caja-metodos" class="caja-metodos"></ul>
+
+        <p id="caja-aviso-cerrada" class="alert alert-secondary mb-0"><i class="bi bi-lock-fill"></i> Caja cerrada: los pagos de este día no se pueden editar</p>
+        <button type="button" id="caja-btn-reabrir" class="btn btn-outline-light mt-3"><i class="bi bi-unlock"></i> Reabrir caja</button>
+
+        <form id="form-cerrar-caja" class="caja-cierre js-propio">
+          <label class="form-label">Efectivo contado <input id="caja-efectivo" type="number" min="0" step="0.01" inputmode="decimal" class="form-control"></label>
+          <p class="m-0">Efectivo esperado: <b id="caja-esperado"></b></p>
+          <p id="caja-diferencia" class="m-0 fw-semibold d-none"></p>
+          <button class="btn btn-primary"><i class="bi bi-lock"></i> Cerrar caja</button>
+        </form>
+      </div>
+
       <div class="row g-3">
         <div class="col-lg-7"><div class="card p-3"><h3>Ingresos por mes</h3>
           <p>Setiembre · S/ 6,800</p><div class="progress mb-3"><div class="progress-bar w-75"></div></div>
@@ -224,11 +250,6 @@
           <p>Noviembre · S/ 8,450</p><div class="progress"><div class="progress-bar w-100"></div></div>
           <div class="btn-group mt-3"><button type="button" class="btn btn-outline-light" data-demo>Día</button><button type="button" class="btn btn-outline-light" data-demo>Mes</button><button type="button" class="btn btn-outline-light" data-demo>Año</button></div>
         </div></div>
-        <div class="col-lg-5"><form class="card p-3 gap-2"><h3>Cierre del día</h3>
-          <table class="table"><tr><td>Efectivo</td><td>S/ 80.00</td></tr><tr><td>Yape / Plin</td><td>S/ 210.00</td></tr><tr><td>Tarjeta</td><td>S/ 200.00</td></tr><tr><td>Transferencia</td><td>S/ 120.00</td></tr><tr><th>Total</th><th>S/ 610.00</th></tr></table>
-          <input type="number" class="form-control" placeholder="Efectivo contado" aria-label="Efectivo contado">
-          <button class="btn btn-primary">Cerrar caja</button>
-        </form></div>
       </div>
     </section>
 

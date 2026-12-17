@@ -119,6 +119,17 @@ h3 { font-size: 1.1rem; }
   #modal-consulta .form-check { min-height: 44px; }
   #modal-consulta .form-check-input { width: 1.25em; height: 1.25em; }
 }
+/* Caja */
+.caja-detalle { scroll-margin-top: 5rem; }
+.caja-subtitulo { margin: 1.25rem 0 0.5rem; font: 600 1rem "Space Grotesk", sans-serif; }
+.caja-metodos { display: grid; gap: 0.25rem; max-width: 360px; margin: 0 0 1rem; padding: 0; list-style: none; }
+.caja-metodos li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.35rem 0; border-bottom: 1px solid #24304a; }
+.caja-cierre { display: grid; gap: 0.5rem; max-width: 360px; }
+@media (max-width: 575.98px), (pointer: coarse) {
+  #caja .btn, #caja .form-control { min-height: 44px; }
+  #caja .btn-sm { display: inline-flex; align-items: center; gap: 0.25rem; }
+}
+
 @media (max-width: 575.98px) {
   #modal-consulta .modal-footer .btn { flex: 1 1 0; }
   #consulta-btn-odontograma { flex-basis: 100% !important; margin: 0.25rem !important; }
