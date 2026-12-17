@@ -27,8 +27,7 @@
     <button type="button" class="btn btn-link link-olvido align-self-end" data-bs-toggle="modal" data-bs-target="#modal-olvido">Olvidé mi contraseña</button>
     <div class="form-check captcha">
       <input id="captcha" class="form-check-input" type="checkbox" required>
-      <label class="fo
-      rm-check-label" for="captcha">Captcha (simulado): no soy un robot</label>
+      <label class="form-check-label" for="captcha">Captcha (simulado): no soy un robot</label>
     </div>
     <button class="btn btn-primary mt-2">Ingresar</button>
     <small class="muted text-center mt-3">Demo: no ingrese datos reales de pacientes</small>
@@ -106,9 +105,9 @@
         <input id="buscar" type="search" class="form-control mb-2" placeholder="Buscar por nombre o DNI" aria-label="Buscar paciente">
         <div class="table-responsive"><table class="table"><thead><tr><th>Paciente</th><th>DNI</th><th>Celular</th><th>Acciones</th></tr></thead>
           <tbody id="tabla-pacientes">
-            <tr><td>Paciente Uno</td><td>00000001</td><td>900 000 001</td><td><button type="button" class="btn btn-sm btn-outline-light js-odontograma" data-paciente="1"><i class="bi bi-grid-3x3"></i> Odontograma</button></td></tr>
-            <tr><td>Paciente Dos</td><td>00000002</td><td>900 000 002</td><td><button type="button" class="btn btn-sm btn-outline-light js-odontograma" data-paciente="2"><i class="bi bi-grid-3x3"></i> Odontograma</button></td></tr>
-            <tr><td>Paciente Tres</td><td>00000003</td><td>900 000 003</td><td><button type="button" class="btn btn-sm btn-outline-light js-odontograma" data-paciente="3"><i class="bi bi-grid-3x3"></i> Odontograma</button></td></tr>
+            <tr data-paciente="1"><td>Paciente Uno</td><td>00000001</td><td>900 000 001</td><td><button type="button" class="btn btn-sm btn-outline-light js-ver"><i class="bi bi-eye"></i> Ver</button> <button type="button" class="btn btn-sm btn-outline-light js-editar"><i class="bi bi-pencil"></i> Editar</button></td></tr>
+            <tr data-paciente="2"><td>Paciente Dos</td><td>00000002</td><td>900 000 002</td><td><button type="button" class="btn btn-sm btn-outline-light js-ver"><i class="bi bi-eye"></i> Ver</button> <button type="button" class="btn btn-sm btn-outline-light js-editar"><i class="bi bi-pencil"></i> Editar</button></td></tr>
+            <tr data-paciente="3"><td>Paciente Tres</td><td>00000003</td><td>900 000 003</td><td><button type="button" class="btn btn-sm btn-outline-light js-ver"><i class="bi bi-eye"></i> Ver</button> <button type="button" class="btn btn-sm btn-outline-light js-editar"><i class="bi bi-pencil"></i> Editar</button></td></tr>
           </tbody></table></div>
       </div>
     </section>
@@ -119,7 +118,6 @@
           <a href="#pacientes" class="link-volver"><i class="bi bi-arrow-left"></i> Pacientes</a>
           <h2>Odontograma · <span id="odo-paciente">Paciente Uno</span></h2>
         </div>
-        <button type="button" id="odo-btn-historial" class="btn btn-outline-light"><i class="bi bi-clock-history"></i> Ver historial de cambios</button>
       </div>
       <p class="odo-demo"><i class="bi bi-info-circle"></i> Demo: no se guardan datos</p>
 
@@ -130,22 +128,12 @@
 
       <div class="card p-3 mb-3">
         <div class="odo-barra">
-          <div>
-            <strong id="odo-version">Versión 1</strong>
-            <span id="odo-estado" class="badge text-bg-warning">Borrador</span>
-            <small id="odo-meta" class="muted d-block"></small>
-          </div>
+          <small id="odo-meta" class="muted"></small>
           <div class="odo-contadores">
             <span class="odo-contador">Caries <b id="odo-caries">0</b></span>
             <span class="odo-contador">Por extraer <b id="odo-extraer">0</b></span>
           </div>
-          <div class="odo-acciones">
-            <button type="button" id="odo-btn-confirmar" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Confirmar</button>
-            <button type="button" id="odo-btn-corregir" class="btn btn-outline-light d-none"><i class="bi bi-pencil-square"></i> Corregir</button>
-            <button type="button" id="odo-btn-actual" class="btn btn-outline-light d-none"><i class="bi bi-arrow-return-left"></i> Volver a la versión actual</button>
-          </div>
         </div>
-        <p id="odo-lectura" class="odo-lectura d-none"></p>
 
         <div id="odo-panel" class="odo-panel" role="group" aria-label="Hallazgos">
           <small class="muted w-100">Elija un hallazgo y toque la cara o el diente:</small>
@@ -157,6 +145,11 @@
         <div class="row g-3 mt-1">
           <div class="col-md-6"><label class="form-label w-100">Especificaciones <textarea id="odo-especificaciones" class="form-control" rows="3"></textarea></label></div>
           <div class="col-md-6"><label class="form-label w-100">Observaciones <textarea id="odo-observaciones" class="form-control" rows="3"></textarea></label></div>
+        </div>
+
+        <div class="odo-guardar">
+          <span id="odo-sin-guardar" class="text-warning d-none"><i class="bi bi-exclamation-circle"></i> Cambios sin guardar</span>
+          <button type="button" id="odo-btn-guardar" class="btn btn-primary" disabled><i class="bi bi-floppy"></i> Guardar</button>
         </div>
       </div>
     </section>
@@ -295,10 +288,10 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
       <div class="modal-body d-grid gap-2">
-        <label class="form-label">Nombres y apellidos <input class="form-control"></label>
-        <label class="form-label">DNI <input class="form-control"></label>
-        <label class="form-label">Celular <input class="form-control"></label>
-        <label class="form-label">Dirección <input class="form-control"></label>
+        <label class="form-label">Nombres y apellidos <input name="nombre" class="form-control"></label>
+        <label class="form-label">DNI <input name="dni" class="form-control"></label>
+        <label class="form-label">Celular <input name="celular" class="form-control"></label>
+        <label class="form-label">Dirección <input name="direccion" class="form-control"></label>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cancelar</button>
@@ -408,7 +401,7 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
       <div class="modal-body">
-        <small class="muted d-block mb-2">Solo cambia este borrador; las versiones confirmadas no se modifican.</small>
+        <small class="muted d-block mb-2">Solo cambia lo que está en pantalla; los registros guardados no se modifican.</small>
         <ul id="quitar-lista" class="list-group"></ul>
       </div>
       <div class="modal-footer">
@@ -418,36 +411,24 @@
   </div>
 </div>
 
-<div class="modal fade" id="modal-confirmar" tabindex="-1" aria-labelledby="modal-confirmar-titulo" aria-hidden="true">
+<!-- PACIENTES: vista de solo lectura -->
+<div class="modal fade" id="modal-ver-paciente" tabindex="-1" aria-labelledby="modal-ver-paciente-titulo" aria-hidden="true">
   <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down">
-    <form id="form-confirmar" class="modal-content">
-      <div class="modal-header">
-        <h3 class="modal-title" id="modal-confirmar-titulo">Confirmar versión</h3>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-      </div>
-      <div class="modal-body d-grid gap-2">
-        <p class="m-0">Una vez confirmada, la versión queda de solo lectura. Para corregirla se crea una nueva versión.</p>
-        <div><span class="form-label d-block">Cambios</span><ul id="confirmar-cambios" class="odo-cambios"></ul></div>
-        <label id="confirmar-motivo" class="form-label">Motivo del cambio <textarea id="confirmar-motivo-txt" class="form-control" rows="3"></textarea></label>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cancelar</button>
-        <button type="submit" class="btn btn-primary">Confirmar</button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<div class="modal fade" id="modal-historial" tabindex="-1" aria-labelledby="modal-historial-titulo" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-scrollable modal-lg modal-fullscreen-sm-down">
     <div class="modal-content">
       <div class="modal-header">
-        <h3 class="modal-title" id="modal-historial-titulo">Historial de cambios</h3>
+        <h3 class="modal-title" id="modal-ver-paciente-titulo">Paciente</h3>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
-      <div class="modal-body"><div id="historial-lista" class="d-grid gap-2"></div></div>
+      <div class="modal-body">
+        <dl class="m-0">
+          <dt class="muted fw-normal">Nombres y apellidos</dt><dd id="ver-nombre"></dd>
+          <dt class="muted fw-normal">DNI</dt><dd id="ver-dni"></dd>
+          <dt class="muted fw-normal">Celular</dt><dd id="ver-celular" class="m-0"></dd>
+        </dl>
+      </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cerrar</button>
+        <button type="button" id="ver-btn-odontograma" class="btn btn-primary"><i class="bi bi-grid-3x3"></i> Abrir odontograma</button>
       </div>
     </div>
   </div>
