@@ -48,21 +48,23 @@
   const LIENZO_ALTO = 434;
 
   // ---------- Datos en memoria ----------
-  // Estructura pensada para migrar a una base de datos:
-  //   registros[paciente][pestaña] = [registro, registro, ...]   (pestaña: "inicial" | "evolucion")
+  // Un solo odontograma por paciente. Estructura pensada para migrar a una base de datos:
+  //   registros[paciente] = [registro, registro, ...]   (lista plana, del más antiguo al más nuevo)
   //   registro = { fecha, usuario, hallazgos, especificaciones, observaciones }
-  // Cada «Guardar» agrega un registro nuevo al final (un INSERT); los registros guardados
-  // se congelan y nunca se modifican ni se borran. Lo que se edita en pantalla es «trabajo»,
-  // una copia del último registro; solo pasa a la lista al guardar.
+  // Cada registro equivale a una fila de la tabla odontograma_registros
+  // (paciente, fecha, usuario, hallazgos, especificaciones, observaciones).
+  // Cada «Guardar» agrega una fila nueva al final: solo INSERT, nunca UPDATE ni DELETE;
+  // los registros guardados se congelan. El primer registro de cada paciente es, de hecho, el de partida.
+  // Lo que se edita en pantalla es «trabajo», una copia del último registro; solo pasa a la lista al guardar.
   const registros = {};
-  const actual = { paciente: "1", tab: "inicial", herramienta: "caries" };
-  let trabajo = null; // copia de trabajo de actual.paciente / actual.tab
+  const actual = { paciente: "1", herramienta: "caries" };
+  let trabajo = null; // copia de trabajo de actual.paciente
   let base = ""; // huella del último guardado (o del punto de partida) para detectar cambios
   let pendiente = null; // diente/cara que espera el modal de sigla o estado
 
   const clave = (h) => (h.cara ? `${h.diente}-${h.cara}` : `${h.diente}-${h.tipo}`);
   const copiar = (lista) => lista.map((h) => ({ ...h }));
-  const lista = () => ((registros[actual.paciente] ??= {})[actual.tab] ??= []);
+  const lista = () => (registros[actual.paciente] ??= []);
 
   function congelar(registro) {
     registro.hallazgos.forEach(Object.freeze);
@@ -77,13 +79,11 @@
   }
   const hayCambios = () => huella(trabajo) !== base;
 
-  // Prepara la copia de trabajo de actual.paciente / actual.tab
+  // Prepara la copia de trabajo de actual.paciente: parte del último registro (o vacía si no tiene)
   function abrir() {
     const ultimo = lista().at(-1);
-    // Mientras la evolución no tenga registros, parte de los hallazgos del último registro de Inicial
-    const partida = ultimo || (actual.tab === "evolucion" ? registros[actual.paciente].inicial?.at(-1) : null);
     trabajo = {
-      hallazgos: partida ? copiar(partida.hallazgos) : [],
+      hallazgos: ultimo ? copiar(ultimo.hallazgos) : [],
       especificaciones: ultimo ? ultimo.especificaciones : "",
       observaciones: ultimo ? ultimo.observaciones : "",
     };
@@ -99,29 +99,27 @@
     return texto;
   }
 
-  // Datos de muestra: Paciente Uno ya tiene un registro inicial guardado
-  registros[1] = {
-    inicial: [
-      congelar({
-        fecha: new Date(2026, 11, 2, 9, 15),
-        usuario: "Dra. Muestra",
-        hallazgos: [
-          { diente: 18, cara: null, tipo: "extraer" },
-          { diente: 16, cara: "O", tipo: "caries" },
-          { diente: 26, cara: "M", tipo: "caries" },
-          { diente: 12, cara: null, tipo: "fractura" },
-          { diente: 21, cara: null, tipo: "endodoncia", sigla: "TC", estado: "bueno" },
-          { diente: 21, cara: null, tipo: "corona", sigla: "CMC" },
-          { diente: 36, cara: "O", tipo: "restauracion", sigla: "AM" },
-          { diente: 37, cara: null, tipo: "ausente" },
-          { diente: 46, cara: null, tipo: "implante", sigla: "IMP", estado: "bueno" },
-          { diente: 48, cara: null, tipo: "remanente", sigla: "RR" },
-        ],
-        especificaciones: "Dentición permanente.",
-        observaciones: "Control en 6 meses.",
-      }),
-    ],
-  };
+  // Datos de muestra: Paciente Uno ya tiene su primer registro guardado
+  registros[1] = [
+    congelar({
+      fecha: new Date(2026, 11, 2, 9, 15),
+      usuario: "Dra. Muestra",
+      hallazgos: [
+        { diente: 18, cara: null, tipo: "extraer" },
+        { diente: 16, cara: "O", tipo: "caries" },
+        { diente: 26, cara: "M", tipo: "caries" },
+        { diente: 12, cara: null, tipo: "fractura" },
+        { diente: 21, cara: null, tipo: "endodoncia", sigla: "TC", estado: "bueno" },
+        { diente: 21, cara: null, tipo: "corona", sigla: "CMC" },
+        { diente: 36, cara: "O", tipo: "restauracion", sigla: "AM" },
+        { diente: 37, cara: null, tipo: "ausente" },
+        { diente: 46, cara: null, tipo: "implante", sigla: "IMP", estado: "bueno" },
+        { diente: 48, cara: null, tipo: "remanente", sigla: "RR" },
+      ],
+      especificaciones: "Dentición permanente.",
+      observaciones: "Control en 6 meses.",
+    }),
+  ];
 
   // ---------- Dibujo SVG ----------
   function color(h) {
@@ -287,15 +285,11 @@
     const paciente = PACIENTES[actual.paciente];
     $("#odo-paciente").textContent = `${paciente.nombre} (DNI ${paciente.dni})`;
 
-    $$("[data-odo-tab]").forEach((b) => {
-      const activa = b.dataset.odoTab === actual.tab;
-      b.classList.toggle("active", activa);
-      b.setAttribute("aria-selected", String(activa));
-    });
-
-    const ultimo = lista().at(-1);
+    const guardados = lista();
+    const ultimo = guardados.at(-1);
+    const cantidad = `${guardados.length} ${guardados.length === 1 ? "registro guardado" : "registros guardados"}`;
     $("#odo-meta").textContent = ultimo
-      ? `Última actualización: ${fecha(ultimo.fecha)} por ${ultimo.usuario}`
+      ? `Última actualización: ${fecha(ultimo.fecha)} por ${ultimo.usuario} · ${cantidad}`
       : "Sin registros guardados";
 
     const piezas = (tipo) => new Set(trabajo.hallazgos.filter((h) => h.tipo === tipo).map((h) => h.diente)).size;
@@ -366,22 +360,12 @@
     if (paciente !== actual.paciente) {
       if (!puedeSalir()) return;
       actual.paciente = paciente;
-      actual.tab = "inicial";
       abrir();
     }
     bootstrap.Modal.getOrCreateInstance($("#modal-ver-paciente")).hide();
     render();
     location.hash = "odontograma";
   });
-
-  $$("[data-odo-tab]").forEach((boton) =>
-    boton.addEventListener("click", () => {
-      if (boton.dataset.odoTab === actual.tab || !puedeSalir()) return;
-      actual.tab = boton.dataset.odoTab;
-      abrir();
-      render();
-    })
-  );
 
   panel.addEventListener("click", (event) => {
     const boton = event.target.closest("[data-herramienta]");
@@ -429,7 +413,7 @@
     estadoGuardar();
   });
 
-  // Guardar: agrega un registro nuevo; los anteriores quedan intactos
+  // Guardar: INSERT de un registro nuevo al final; los anteriores quedan intactos (nunca UPDATE)
   $("#odo-btn-guardar").addEventListener("click", () => {
     if (!hayCambios()) return;
     lista().push(

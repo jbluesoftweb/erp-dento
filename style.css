@@ -78,7 +78,6 @@ h3 { font-size: 1.1rem; }
 /* Odontograma: el dibujo usa solo negro, rojo y azul sobre fondo blanco (ficha clínica) */
 .link-volver { color: var(--teal); font-size: 0.9rem; text-decoration: none; }
 .odo-demo { margin: -0.5rem 0 1rem; font-size: 0.85rem; color: var(--teal); }
-.nav-tabs { --bs-nav-tabs-border-color: #24304a; --bs-nav-tabs-link-active-bg: var(--surface); --bs-nav-tabs-link-active-border-color: #24304a #24304a var(--surface); --bs-nav-link-color: var(--muted); --bs-nav-link-hover-color: var(--text); --bs-nav-tabs-link-active-color: var(--text); }
 .odo-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .odo-contadores { display: flex; gap: 0.5rem; }
 .odo-contador { padding: 0.35rem 0.75rem; border: 1px solid #24304a; border-radius: 8px; background: var(--bg); color: var(--muted); font-size: 0.85rem; }
