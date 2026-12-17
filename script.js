@@ -158,6 +158,35 @@ $("#buscar").addEventListener("input", (event) => {
   );
 });
 
+// Pacientes: Ver (solo lectura, con acceso al odontograma) y Editar (demo, no guarda)
+$("#tabla-pacientes").addEventListener("click", (event) => {
+  const boton = event.target.closest(".js-ver, .js-editar");
+  if (!boton) return;
+  const fila = boton.closest("tr");
+  const [nombre, dni, celular] = [...fila.cells].slice(0, 3).map((c) => c.textContent);
+  if (boton.classList.contains("js-ver")) {
+    $("#ver-nombre").textContent = nombre;
+    $("#ver-dni").textContent = dni;
+    $("#ver-celular").textContent = celular;
+    $("#ver-btn-odontograma").dataset.paciente = fila.dataset.paciente;
+    bootstrap.Modal.getOrCreateInstance($("#modal-ver-paciente")).show();
+    return;
+  }
+  const form = $("#modal-paciente form");
+  $("#modal-paciente-titulo").textContent = "Editar paciente";
+  form.elements.nombre.value = nombre;
+  form.elements.dni.value = dni;
+  form.elements.celular.value = celular;
+  bootstrap.Modal.getOrCreateInstance($("#modal-paciente")).show();
+});
+
+// Al cerrar una edición, el formulario vuelve a ser «Nuevo paciente»
+$("#modal-paciente").addEventListener("hidden.bs.modal", () => {
+  if ($("#modal-paciente-titulo").textContent !== "Editar paciente") return;
+  $("#modal-paciente form").reset();
+  $("#modal-paciente-titulo").textContent = "Nuevo paciente";
+});
+
 window.addEventListener("hashchange", mostrar);
 aplicarMarca();
 mostrar();

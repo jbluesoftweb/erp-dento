@@ -83,8 +83,6 @@ h3 { font-size: 1.1rem; }
 .odo-contadores { display: flex; gap: 0.5rem; }
 .odo-contador { padding: 0.35rem 0.75rem; border: 1px solid #24304a; border-radius: 8px; background: var(--bg); color: var(--muted); font-size: 0.85rem; }
 .odo-contador b { margin-left: 0.25rem; font: 700 1.1rem "Space Grotesk", sans-serif; color: var(--text); }
-.odo-acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.odo-lectura { margin: 0.75rem 0 0; padding: 0.5rem 0.75rem; border-radius: 8px; background: var(--bg); color: var(--muted); font-size: 0.9rem; }
 .odo-panel { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.75rem 0; }
 .odo-panel .btn { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 38px; }
 .odo-muestra { width: 12px; height: 12px; flex-shrink: 0; border: 2px solid currentColor; border-radius: 3px; }
@@ -93,8 +91,9 @@ h3 { font-size: 1.1rem; }
 .odo-muestra.mixto { border-color: #2a5bff; background: linear-gradient(135deg, #2a5bff 50%, #e00000 50%); }
 .odo-lienzo { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 8px; background: #fff; }
 .odo-lienzo svg { display: block; width: 100%; min-width: 720px; max-width: 980px; margin: 0 auto; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-.odo-lienzo.editable [data-diente] { cursor: pointer; }
-.odo-lienzo.editable .cara.vacia:hover { fill: #e6edff; }
-.odo-cambios { margin: 0; padding-left: 1.1rem; color: var(--muted); }
-.odo-version { padding: 0.75rem; border: 1px solid #24304a; border-radius: 8px; background: var(--bg); }
-.odo-version.actual { border-color: var(--blue); }
+.odo-lienzo [data-diente] { cursor: pointer; }
+.odo-lienzo .cara.vacia:hover { fill: #e6edff; }
+/* Barra de Guardar: queda pegada al borde inferior de la pantalla mientras se ve la ficha */
+.odo-guardar { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem 1rem; margin: 1rem -1rem -1rem; padding: 0.75rem 1rem; border-top: 1px solid #24304a; border-radius: 0 0 var(--bs-card-inner-border-radius) var(--bs-card-inner-border-radius); background: var(--surface); }
+.odo-guardar .btn { min-height: 44px; padding-inline: 1.75rem; }
+@media (max-width: 575.98px) { .odo-guardar .btn { flex: 1 1 100%; } }

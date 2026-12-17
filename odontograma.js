@@ -48,27 +48,46 @@
   const LIENZO_ALTO = 434;
 
   // ---------- Datos en memoria ----------
-  // registros[paciente][pestaña] = [versiones]; las versiones confirmadas nunca se modifican
+  // Estructura pensada para migrar a una base de datos:
+  //   registros[paciente][pestaña] = [registro, registro, ...]   (pestaña: "inicial" | "evolucion")
+  //   registro = { fecha, usuario, hallazgos, especificaciones, observaciones }
+  // Cada «Guardar» agrega un registro nuevo al final (un INSERT); los registros guardados
+  // se congelan y nunca se modifican ni se borran. Lo que se edita en pantalla es «trabajo»,
+  // una copia del último registro; solo pasa a la lista al guardar.
   const registros = {};
-  const actual = { paciente: "1", tab: "inicial", herramienta: "caries", verNum: null };
+  const actual = { paciente: "1", tab: "inicial", herramienta: "caries" };
+  let trabajo = null; // copia de trabajo de actual.paciente / actual.tab
+  let base = ""; // huella del último guardado (o del punto de partida) para detectar cambios
   let pendiente = null; // diente/cara que espera el modal de sigla o estado
 
   const clave = (h) => (h.cara ? `${h.diente}-${h.cara}` : `${h.diente}-${h.tipo}`);
   const copiar = (lista) => lista.map((h) => ({ ...h }));
+  const lista = () => ((registros[actual.paciente] ??= {})[actual.tab] ??= []);
 
-  function nuevaVersion(num, base, conTextos) {
-    return {
-      num,
-      estado: "Borrador",
-      creado: new Date(),
-      fecha: null,
-      usuario: USUARIO,
-      motivo: "",
-      cambios: [],
-      hallazgos: base ? copiar(base.hallazgos) : [],
-      especificaciones: conTextos ? base.especificaciones : "",
-      observaciones: conTextos ? base.observaciones : "",
+  function congelar(registro) {
+    registro.hallazgos.forEach(Object.freeze);
+    Object.freeze(registro.hallazgos);
+    return Object.freeze(registro);
+  }
+
+  // Texto comparable de hallazgos y textos (sin importar el orden de los hallazgos)
+  function huella(datos) {
+    const hallazgos = datos.hallazgos.map((h) => [h.diente, h.cara || "", h.tipo, h.sigla || "", h.estado || ""].join("|")).sort();
+    return JSON.stringify([hallazgos, datos.especificaciones, datos.observaciones]);
+  }
+  const hayCambios = () => huella(trabajo) !== base;
+
+  // Prepara la copia de trabajo de actual.paciente / actual.tab
+  function abrir() {
+    const ultimo = lista().at(-1);
+    // Mientras la evolución no tenga registros, parte de los hallazgos del último registro de Inicial
+    const partida = ultimo || (actual.tab === "evolucion" ? registros[actual.paciente].inicial?.at(-1) : null);
+    trabajo = {
+      hallazgos: partida ? copiar(partida.hallazgos) : [],
+      especificaciones: ultimo ? ultimo.especificaciones : "",
+      observaciones: ultimo ? ultimo.observaciones : "",
     };
+    base = huella(trabajo);
   }
 
   function descripcion(h) {
@@ -80,58 +99,29 @@
     return texto;
   }
 
-  function cambios(antes, despues) {
-    if (!antes) return [`Primera versión: ${despues.hallazgos.length} hallazgo(s) registrado(s)`];
-    const previos = new Map(antes.hallazgos.map((h) => [clave(h), h]));
-    const nuevos = new Map(despues.hallazgos.map((h) => [clave(h), h]));
-    const lista = [];
-    nuevos.forEach((h, k) => {
-      const p = previos.get(k);
-      if (!p) lista.push(`Agregado: ${descripcion(h)}`);
-      else if (descripcion(p) !== descripcion(h)) lista.push(`Modificado: ${descripcion(p)} → ${descripcion(h)}`);
-    });
-    previos.forEach((h, k) => {
-      if (!nuevos.has(k)) lista.push(`Quitado: ${descripcion(h)}`);
-    });
-    if (antes.especificaciones !== despues.especificaciones) lista.push("Especificaciones modificadas");
-    if (antes.observaciones !== despues.observaciones) lista.push("Observaciones modificadas");
-    return lista.length ? lista : ["Sin cambios en hallazgos ni textos"];
-  }
-
-  function versiones() {
-    const reg = (registros[actual.paciente] ??= {});
-    if (!reg[actual.tab]) {
-      // La evolución parte de los hallazgos del odontograma inicial
-      const base = actual.tab === "evolucion" ? reg.inicial?.at(-1) : null;
-      reg[actual.tab] = [nuevaVersion(1, base, false)];
-    }
-    return reg[actual.tab];
-  }
-
-  // Datos de muestra: Paciente Uno ya tiene un odontograma inicial confirmado
-  const muestra = {
-    ...nuevaVersion(1, null, false),
-    estado: "Confirmado",
-    creado: new Date(2026, 11, 2, 9, 0),
-    fecha: new Date(2026, 11, 2, 9, 15),
-    usuario: "Dra. Muestra",
-    hallazgos: [
-      { diente: 18, cara: null, tipo: "extraer" },
-      { diente: 16, cara: "O", tipo: "caries" },
-      { diente: 26, cara: "M", tipo: "caries" },
-      { diente: 12, cara: null, tipo: "fractura" },
-      { diente: 21, cara: null, tipo: "endodoncia", sigla: "TC", estado: "bueno" },
-      { diente: 21, cara: null, tipo: "corona", sigla: "CMC" },
-      { diente: 36, cara: "O", tipo: "restauracion", sigla: "AM" },
-      { diente: 37, cara: null, tipo: "ausente" },
-      { diente: 46, cara: null, tipo: "implante", sigla: "IMP", estado: "bueno" },
-      { diente: 48, cara: null, tipo: "remanente", sigla: "RR" },
+  // Datos de muestra: Paciente Uno ya tiene un registro inicial guardado
+  registros[1] = {
+    inicial: [
+      congelar({
+        fecha: new Date(2026, 11, 2, 9, 15),
+        usuario: "Dra. Muestra",
+        hallazgos: [
+          { diente: 18, cara: null, tipo: "extraer" },
+          { diente: 16, cara: "O", tipo: "caries" },
+          { diente: 26, cara: "M", tipo: "caries" },
+          { diente: 12, cara: null, tipo: "fractura" },
+          { diente: 21, cara: null, tipo: "endodoncia", sigla: "TC", estado: "bueno" },
+          { diente: 21, cara: null, tipo: "corona", sigla: "CMC" },
+          { diente: 36, cara: "O", tipo: "restauracion", sigla: "AM" },
+          { diente: 37, cara: null, tipo: "ausente" },
+          { diente: 46, cara: null, tipo: "implante", sigla: "IMP", estado: "bueno" },
+          { diente: 48, cara: null, tipo: "remanente", sigla: "RR" },
+        ],
+        especificaciones: "Dentición permanente.",
+        observaciones: "Control en 6 meses.",
+      }),
     ],
-    especificaciones: "Dentición permanente.",
-    observaciones: "Control en 6 meses.",
   };
-  muestra.cambios = cambios(null, muestra);
-  registros[1] = { inicial: [muestra] };
 
   // ---------- Dibujo SVG ----------
   function color(h) {
@@ -265,21 +255,11 @@
   const observaciones = $("#odo-observaciones");
   const modalHallazgo = bootstrap.Modal.getOrCreateInstance($("#modal-hallazgo"));
   const modalQuitar = bootstrap.Modal.getOrCreateInstance($("#modal-quitar"));
-  const modalConfirmar = bootstrap.Modal.getOrCreateInstance($("#modal-confirmar"));
-  const modalHistorial = bootstrap.Modal.getOrCreateInstance($("#modal-historial"));
 
   const escapar = (texto) =>
     String(texto).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const fecha = (d) =>
-    d.toLocaleString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
-
-  function vista() {
-    const lista = versiones();
-    const ultima = lista.at(-1);
-    const version = lista.find((v) => v.num === actual.verNum) || ultima;
-    const anterior = version !== ultima;
-    return { lista, ultima, version, anterior, editable: !anterior && version.estado === "Borrador" };
-  }
+  const dos = (n) => String(n).padStart(2, "0");
+  const fecha = (d) => `${dos(d.getDate())}/${dos(d.getMonth() + 1)}/${d.getFullYear()} ${dos(d.getHours())}:${dos(d.getMinutes())}`;
 
   function dibujarPanel() {
     const botones = Object.entries(HALLAZGOS).map(([id, h]) => [id, h.nombre, h.muestra]);
@@ -296,8 +276,14 @@
     });
   }
 
+  // Botón Guardar e indicador de cambios sin guardar
+  function estadoGuardar() {
+    const cambios = hayCambios();
+    $("#odo-btn-guardar").disabled = !cambios;
+    $("#odo-sin-guardar").classList.toggle("d-none", !cambios);
+  }
+
   function render() {
-    const { version, anterior, editable } = vista();
     const paciente = PACIENTES[actual.paciente];
     $("#odo-paciente").textContent = `${paciente.nombre} (DNI ${paciente.dni})`;
 
@@ -307,46 +293,28 @@
       b.setAttribute("aria-selected", String(activa));
     });
 
-    const confirmada = version.estado === "Confirmado";
-    $("#odo-version").textContent = `Versión ${version.num}`;
-    $("#odo-estado").textContent = version.estado;
-    $("#odo-estado").className = `badge ${confirmada ? "text-bg-success" : "text-bg-warning"}`;
-    $("#odo-meta").textContent = confirmada
-      ? `Confirmada el ${fecha(version.fecha)} por ${version.usuario}`
-      : `Borrador creado el ${fecha(version.creado)} por ${version.usuario}`;
+    const ultimo = lista().at(-1);
+    $("#odo-meta").textContent = ultimo
+      ? `Última actualización: ${fecha(ultimo.fecha)} por ${ultimo.usuario}`
+      : "Sin registros guardados";
 
-    const piezas = (tipo) => new Set(version.hallazgos.filter((h) => h.tipo === tipo).map((h) => h.diente)).size;
+    const piezas = (tipo) => new Set(trabajo.hallazgos.filter((h) => h.tipo === tipo).map((h) => h.diente)).size;
     $("#odo-caries").textContent = piezas("caries");
     $("#odo-extraer").textContent = piezas("extraer");
 
-    $("#odo-btn-confirmar").classList.toggle("d-none", !editable);
-    $("#odo-btn-corregir").classList.toggle("d-none", anterior || !confirmada);
-    $("#odo-btn-actual").classList.toggle("d-none", !anterior);
-
-    const lectura = $("#odo-lectura");
-    lectura.classList.toggle("d-none", editable);
-    lectura.innerHTML = anterior
-      ? `<i class="bi bi-eye"></i> Está viendo una versión anterior. Solo lectura.`
-      : `<i class="bi bi-lock"></i> Versión confirmada: solo lectura. Para corregirla use «Corregir»; se creará un borrador copiado de esta versión.`;
-
-    panel.classList.toggle("d-none", !editable);
     dibujarPanel();
-
-    especificaciones.value = version.especificaciones;
-    observaciones.value = version.observaciones;
-    especificaciones.readOnly = observaciones.readOnly = !editable;
-
-    lienzo.classList.toggle("editable", editable);
-    lienzo.innerHTML = dibujarOdontograma(version.hallazgos);
+    especificaciones.value = trabajo.especificaciones;
+    observaciones.value = trabajo.observaciones;
+    lienzo.innerHTML = dibujarOdontograma(trabajo.hallazgos);
+    estadoGuardar();
   }
 
   function aplicar(diente, cara, datos) {
-    const { version } = vista();
     const tipo = HALLAZGOS[actual.herramienta];
     const h = { diente, cara: tipo.nivel === "cara" ? cara : null, tipo: actual.herramienta, ...datos };
     if (tipo.sigla) h.sigla = tipo.sigla;
-    version.hallazgos = version.hallazgos.filter((x) => clave(x) !== clave(h));
-    version.hallazgos.push(h);
+    trabajo.hallazgos = trabajo.hallazgos.filter((x) => clave(x) !== clave(h));
+    trabajo.hallazgos.push(h);
     render();
   }
 
@@ -375,8 +343,7 @@
   }
 
   function listarQuitar() {
-    const { version } = vista();
-    const propios = version.hallazgos.filter((h) => h.diente === pendiente.diente);
+    const propios = trabajo.hallazgos.filter((h) => h.diente === pendiente.diente);
     $("#quitar-lista").innerHTML = propios.length
       ? propios
           .map(
@@ -388,21 +355,30 @@
       : `<li class="list-group-item muted">Esta pieza no tiene hallazgos.</li>`;
   }
 
+  // Si hay cambios sin guardar, pide confirmación antes de descartarlos
+  const puedeSalir = () =>
+    !hayCambios() || confirm("Hay cambios sin guardar en el odontograma. Si continúa, se perderán. ¿Desea continuar?");
+
   // ---------- Eventos ----------
-  $$(".js-odontograma").forEach((boton) =>
-    boton.addEventListener("click", () => {
-      actual.paciente = boton.dataset.paciente;
+  // «Abrir odontograma» desde la vista del paciente (modal Ver de Pacientes)
+  $("#ver-btn-odontograma").addEventListener("click", (event) => {
+    const paciente = event.currentTarget.dataset.paciente;
+    if (paciente !== actual.paciente) {
+      if (!puedeSalir()) return;
+      actual.paciente = paciente;
       actual.tab = "inicial";
-      actual.verNum = null;
-      render();
-      location.hash = "odontograma";
-    })
-  );
+      abrir();
+    }
+    bootstrap.Modal.getOrCreateInstance($("#modal-ver-paciente")).hide();
+    render();
+    location.hash = "odontograma";
+  });
 
   $$("[data-odo-tab]").forEach((boton) =>
     boton.addEventListener("click", () => {
+      if (boton.dataset.odoTab === actual.tab || !puedeSalir()) return;
       actual.tab = boton.dataset.odoTab;
-      actual.verNum = null;
+      abrir();
       render();
     })
   );
@@ -415,7 +391,6 @@
   });
 
   lienzo.addEventListener("click", (event) => {
-    if (!vista().editable) return;
     const grupo = event.target.closest("[data-diente]");
     if (!grupo) return;
     const diente = Number(grupo.dataset.diente);
@@ -440,96 +415,37 @@
   $("#quitar-lista").addEventListener("click", (event) => {
     const boton = event.target.closest("[data-quitar]");
     if (!boton) return;
-    const { version } = vista();
-    version.hallazgos = version.hallazgos.filter((h) => clave(h) !== boton.dataset.quitar);
+    trabajo.hallazgos = trabajo.hallazgos.filter((h) => clave(h) !== boton.dataset.quitar);
     listarQuitar();
     render();
   });
 
   especificaciones.addEventListener("input", () => {
-    if (vista().editable) vista().version.especificaciones = especificaciones.value;
+    trabajo.especificaciones = especificaciones.value;
+    estadoGuardar();
   });
   observaciones.addEventListener("input", () => {
-    if (vista().editable) vista().version.observaciones = observaciones.value;
+    trabajo.observaciones = observaciones.value;
+    estadoGuardar();
   });
 
-  $("#odo-btn-confirmar").addEventListener("click", () => {
-    const { lista, version } = vista();
-    const pideMotivo = version.num >= 2;
-    $("#modal-confirmar-titulo").textContent = `Confirmar versión ${version.num}`;
-    $("#confirmar-cambios").innerHTML = cambios(lista[version.num - 2], version)
-      .map((c) => `<li>${escapar(c)}</li>`)
-      .join("");
-    $("#confirmar-motivo").classList.toggle("d-none", !pideMotivo);
-    $("#confirmar-motivo-txt").required = pideMotivo;
-    $("#confirmar-motivo-txt").value = "";
-    modalConfirmar.show();
-  });
-
-  $("#form-confirmar").addEventListener("submit", (event) => {
-    event.preventDefault();
-    const { lista, version } = vista();
-    const motivo = $("#confirmar-motivo-txt").value.trim();
-    if (version.num >= 2 && !motivo) {
-      $("#confirmar-motivo-txt").value = "";
-      $("#confirmar-motivo-txt").reportValidity();
-      return;
-    }
-    version.cambios = cambios(lista[version.num - 2], version);
-    version.motivo = motivo;
-    version.estado = "Confirmado";
-    version.fecha = new Date();
-    version.usuario = USUARIO;
-    modalConfirmar.hide();
-    render();
-    avisar(`Versión ${version.num} confirmada · Demo: no se guardan datos`);
-  });
-
-  $("#odo-btn-corregir").addEventListener("click", () => {
-    const { lista, ultima } = vista();
-    lista.push(nuevaVersion(ultima.num + 1, ultima, true));
-    actual.verNum = null;
-    render();
-    avisar(`Borrador de la versión ${ultima.num + 1} creado a partir de la versión ${ultima.num}`);
-  });
-
-  $("#odo-btn-actual").addEventListener("click", () => {
-    actual.verNum = null;
-    render();
-  });
-
-  $("#odo-btn-historial").addEventListener("click", () => {
-    const { lista, version: enPantalla } = vista();
-    $("#modal-historial-titulo").textContent = `Historial de cambios · ${actual.tab === "inicial" ? "Inicial" : "Evolución"}`;
-    $("#historial-lista").innerHTML = [...lista]
-      .reverse()
-      .map((v) => {
-        const confirmada = v.estado === "Confirmado";
-        const detalle = confirmada ? v.cambios : cambios(lista[v.num - 2], v);
-        const motivo = v.num === 1 ? "— (primera versión)" : v.motivo || "— (pendiente: se pide al confirmar)";
-        return (
-          `<div class="odo-version${v === enPantalla ? " actual" : ""}">` +
-          `<div class="d-flex flex-wrap align-items-center justify-content-between gap-2">` +
-          `<div><strong>Versión ${v.num}</strong> <span class="badge ${confirmada ? "text-bg-success" : "text-bg-warning"}">${v.estado}</span></div>` +
-          `<button type="button" class="btn btn-sm btn-outline-light" data-ver="${v.num}"${v === enPantalla ? " disabled" : ""}><i class="bi bi-eye"></i> ${v === enPantalla ? "En pantalla" : "Ver"}</button></div>` +
-          `<small class="muted d-block">${confirmada ? `Confirmada el ${fecha(v.fecha)}` : `Borrador creado el ${fecha(v.creado)}`} · ${escapar(v.usuario)}</small>` +
-          `<div class="mt-1"><span class="muted">Motivo:</span> ${escapar(motivo)}</div>` +
-          `<div class="muted mt-1">${confirmada ? "Cambios:" : "Cambios sin confirmar:"}</div>` +
-          `<ul class="odo-cambios">${detalle.map((c) => `<li>${escapar(c)}</li>`).join("")}</ul></div>`
-        );
+  // Guardar: agrega un registro nuevo; los anteriores quedan intactos
+  $("#odo-btn-guardar").addEventListener("click", () => {
+    if (!hayCambios()) return;
+    lista().push(
+      congelar({
+        fecha: new Date(),
+        usuario: USUARIO,
+        hallazgos: copiar(trabajo.hallazgos),
+        especificaciones: trabajo.especificaciones,
+        observaciones: trabajo.observaciones,
       })
-      .join("");
-    modalHistorial.show();
-  });
-
-  $("#historial-lista").addEventListener("click", (event) => {
-    const boton = event.target.closest("[data-ver]");
-    if (!boton) return;
-    const num = Number(boton.dataset.ver);
-    actual.verNum = num === vista().ultima.num ? null : num;
-    modalHistorial.hide();
+    );
+    base = huella(trabajo);
     render();
+    avisar("Odontograma guardado · Demo: no se guardan datos");
   });
 
+  abrir();
   render();
 })();
