@@ -445,6 +445,140 @@ $("#modal-pago").addEventListener("hidden.bs.modal", () => {
 
 listarCajas();
 
+// ---------- Exámenes ----------
+// Datos en memoria (demo): examenes[idPaciente] = [{ tipo, fecha, origen, monto, nota, archivo }].
+// En el sistema final el archivo se guarda en disco o en un almacenamiento de objetos y la base de datos
+// guarda solo la ruta, el tipo y los datos del examen. El cobro de los exámenes del consultorio se registrará en Caja.
+const examenes = {
+  1: [
+    { tipo: "Radiografía panorámica", fecha: "2026-12-13", origen: "consultorio", monto: 80, nota: "Control de terceras molares", archivo: null, atencion: "4" },
+    { tipo: "Foto intraoral", fecha: "2026-12-05", origen: "paciente", monto: 0, nota: "", archivo: null, atencion: "" },
+  ],
+};
+
+const MAX_ARCHIVO = 5 * 1024 * 1024;
+const formExamen = $("#form-examen");
+let exaPaciente = null; // paciente elegido en la vista Exámenes
+let exaUrls = []; // vistas previas creadas con createObjectURL para las tarjetas visibles
+
+const escapar = (texto) =>
+  String(texto).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const esImagen = (archivo) => archivo?.type.startsWith("image/");
+const archivoValido = (archivo) => esImagen(archivo) || archivo.type === "application/pdf";
+const iconoExamen = (ex) =>
+  ex.archivo?.type === "application/pdf" ? "bi-file-earmark-pdf" : ex.tipo === "Foto intraoral" ? "bi-camera" : ex.tipo.startsWith("Radiografía") ? "bi-image" : "bi-file-earmark-medical";
+
+function tarjetaExamen(ex) {
+  let vista = `<i class="bi ${iconoExamen(ex)} icon" aria-hidden="true"></i>`;
+  if (esImagen(ex.archivo)) {
+    const url = URL.createObjectURL(ex.archivo);
+    exaUrls.push(url);
+    vista = `<img src="${url}" alt="Vista previa: ${escapar(ex.tipo)}">`;
+  }
+  const origen =
+    ex.origen === "consultorio"
+      ? `<span class="badge text-bg-primary">Consultorio · ${soles(ex.monto)}</span>`
+      : `<span class="badge text-bg-secondary">Traído por el paciente</span>`;
+  return (
+    `<div class="col-sm-6 col-lg-4"><div class="card exa-tarjeta h-100">` +
+    `<div class="exa-vista">${vista}</div>` +
+    `<div class="p-3 d-grid gap-1">` +
+    `<strong>${escapar(ex.tipo)}</strong>` +
+    `<small class="muted">${fechaCorta(ex.fecha)}</small>` +
+    (ex.nota ? `<p class="m-0">${escapar(ex.nota)}</p>` : "") +
+    (ex.archivo ? `<small class="muted exa-archivo"><i class="bi bi-paperclip"></i> ${escapar(ex.archivo.name)}</small>` : "") +
+    `<div>${origen}</div>` +
+    `</div></div></div>`
+  );
+}
+
+function listarExamenes() {
+  // Las vistas previas anteriores ya no se usan: se liberan antes de crear las nuevas
+  exaUrls.forEach((url) => URL.revokeObjectURL(url));
+  exaUrls = [];
+  const elegido = Boolean(exaPaciente);
+  $("#exa-ayuda").classList.toggle("d-none", elegido);
+  $("#exa-titulo-paciente").classList.toggle("d-none", !elegido);
+  $("#exa-btn-nuevo").classList.toggle("d-none", !elegido);
+  $("#exa-contenido").classList.toggle("d-none", !elegido);
+  if (!elegido) return;
+  $("#exa-paciente").textContent = `${exaPaciente.nombre} (DNI ${exaPaciente.dni})`;
+  const lista = [...(examenes[exaPaciente.id] || [])].sort((a, b) => b.fecha.localeCompare(a.fecha));
+  $("#exa-vacio").classList.toggle("d-none", lista.length > 0);
+  $("#exa-lista").innerHTML = lista.map(tarjetaExamen).join("");
+}
+
+$("#exa-selector").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const paciente = buscarPaciente($("#exa-buscar").value);
+  if (!paciente) return avisar("Paciente no encontrado");
+  exaPaciente = paciente;
+  $("#exa-buscar").value = opcionPaciente(paciente);
+  listarExamenes();
+});
+
+// Monto: visible y obligatorio solo si el examen se hizo en el consultorio
+function origenExamen() {
+  const consultorio = formExamen.elements.origen.value === "consultorio";
+  $("#exa-monto").classList.toggle("d-none", !consultorio);
+  formExamen.elements.monto.required = consultorio;
+  if (!consultorio) formExamen.elements.monto.value = "";
+}
+
+formExamen.addEventListener("change", (event) => {
+  if (event.target.name === "origen") origenExamen();
+  if (event.target.name !== "archivo") return;
+  const archivo = event.target.files[0];
+  if (!archivo) return;
+  if (!archivoValido(archivo)) {
+    event.target.value = "";
+    return avisar("Archivo no válido: solo imagen o PDF");
+  }
+  if (archivo.size > MAX_ARCHIVO) {
+    event.target.value = "";
+    avisar("Archivo demasiado grande: máximo 5 MB");
+  }
+});
+
+// Al abrir: fecha de hoy y las consultas del paciente (de la tabla de Consultas) como atenciones
+$("#modal-examen").addEventListener("show.bs.modal", () => {
+  if (!formExamen.elements.fecha.value) formExamen.elements.fecha.value = diaHace(0);
+  const consultas = [...$$("#tabla-consultas tr")].filter((fila) => fila.cells[1].textContent.trim() === exaPaciente?.nombre);
+  formExamen.elements.atencion.replaceChildren(
+    new Option("Sin relacionar", ""),
+    ...consultas.map((fila) => new Option(`Consulta N° ${fila.cells[0].textContent} · ${fila.cells[2].textContent}`, fila.cells[0].textContent))
+  );
+});
+
+$("#modal-examen").addEventListener("hidden.bs.modal", () => {
+  formExamen.reset();
+  origenExamen();
+});
+
+formExamen.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!exaPaciente) return;
+  const campos = formExamen.elements;
+  const archivo = campos.archivo.files[0] || null;
+  if (archivo && (!archivoValido(archivo) || archivo.size > MAX_ARCHIVO)) {
+    campos.archivo.value = "";
+    return avisar("Archivo no válido: imagen o PDF de hasta 5 MB");
+  }
+  const consultorio = campos.origen.value === "consultorio";
+  (examenes[exaPaciente.id] ||= []).push({
+    tipo: campos.tipo.value,
+    fecha: campos.fecha.value,
+    origen: campos.origen.value,
+    monto: consultorio ? Number(campos.monto.value) : 0,
+    nota: campos.nota.value.trim(),
+    archivo, // en la demo queda solo en memoria del navegador: no se sube ni se envía
+    atencion: campos.atencion.value,
+  });
+  bootstrap.Modal.getOrCreateInstance($("#modal-examen")).hide(); // al ocultarse se resetea el formulario
+  listarExamenes();
+  avisar("Examen registrado · Demo: no se guardan datos");
+});
+
 window.addEventListener("hashchange", mostrar);
 aplicarMarca();
 mostrar();

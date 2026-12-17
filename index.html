@@ -191,12 +191,22 @@
 
     <section id="examenes" class="view">
       <div class="view-head">
-        <h2>Exámenes</h2>
-        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modal-examen"><i class="bi bi-plus-lg"></i> Nuevo examen</button>
+        <h2>Exámenes<span id="exa-titulo-paciente" class="d-none"> · <span id="exa-paciente"></span></span></h2>
+        <button type="button" id="exa-btn-nuevo" class="btn btn-primary d-none" data-bs-toggle="modal" data-bs-target="#modal-examen"><i class="bi bi-plus-lg"></i> Nuevo examen</button>
       </div>
-      <div class="row g-3">
-        <div class="col-sm-6 col-lg-4"><div class="card p-3 text-center"><i class="bi bi-image icon"></i>Radiografía panorámica<small class="muted">Paciente Uno</small></div></div>
-        <div class="col-sm-6 col-lg-4"><div class="card p-3 text-center"><i class="bi bi-camera icon"></i>Foto intraoral<small class="muted">Paciente Uno</small></div></div>
+
+      <form id="exa-selector" class="card p-3 mb-3 exa-selector js-propio" role="search">
+        <label class="form-label" for="exa-buscar">Paciente</label>
+        <div class="d-flex gap-2">
+          <input id="exa-buscar" class="form-control" list="lista-pacientes" placeholder="Nombre o DNI" autocomplete="off" required>
+          <button class="btn btn-primary">Entrar</button>
+        </div>
+        <small id="exa-ayuda" class="muted mt-2">Busque al paciente por nombre o DNI y pulse Entrar para ver sus exámenes.</small>
+      </form>
+
+      <div id="exa-contenido" class="d-none">
+        <p id="exa-vacio" class="card p-3 muted text-center d-none">Aún no hay exámenes registrados</p>
+        <div id="exa-lista" class="row g-3"></div>
       </div>
     </section>
 
@@ -384,15 +394,31 @@
 
 <div class="modal fade" id="modal-examen" tabindex="-1" aria-labelledby="modal-examen-titulo" aria-hidden="true">
   <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down">
-    <form class="modal-content js-registro">
+    <form id="form-examen" class="modal-content">
       <div class="modal-header">
         <h3 class="modal-title" id="modal-examen-titulo">Nuevo examen</h3>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
       <div class="modal-body d-grid gap-2">
-        <label class="form-label">Paciente <input class="form-control"></label>
-        <label class="form-label">Atención relacionada <input class="form-control"></label>
-        <label class="form-label">Archivo <input type="file" class="form-control"></label>
+        <label class="form-label">Tipo
+          <select name="tipo" class="form-select" required>
+            <option value="" selected disabled>Elija el tipo de examen</option>
+            <option>Radiografía periapical</option>
+            <option>Radiografía panorámica</option>
+            <option>Foto intraoral</option>
+            <option>Otro</option>
+          </select>
+        </label>
+        <label class="form-label">Fecha <input name="fecha" type="date" class="form-control" required></label>
+        <fieldset class="exa-origen">
+          <legend>Dónde se realizó</legend>
+          <div class="form-check"><input class="form-check-input" type="radio" name="origen" value="consultorio" id="exa-origen-consultorio" checked><label class="form-check-label" for="exa-origen-consultorio">Realizado en el consultorio (se cobra)</label></div>
+          <div class="form-check"><input class="form-check-input" type="radio" name="origen" value="paciente" id="exa-origen-paciente"><label class="form-check-label" for="exa-origen-paciente">Lo trajo el paciente (sin cobro)</label></div>
+        </fieldset>
+        <label id="exa-monto" class="form-label">Monto S/ <input name="monto" type="number" min="0" step="0.01" inputmode="decimal" class="form-control" required></label>
+        <label class="form-label">Atención relacionada <select name="atencion" class="form-select"></select></label>
+        <label class="form-label">Nota <textarea name="nota" class="form-control" rows="2" maxlength="200"></textarea></label>
+        <label class="form-label">Archivo (imagen o PDF, máx. 5 MB) <input name="archivo" type="file" class="form-control" accept="image/*,application/pdf"></label>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cancelar</button>
