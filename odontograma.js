@@ -1,6 +1,6 @@
 // Odontograma según la Norma Técnica del Odontograma (Perú).
 // Demo: todo vive en memoria (arreglos JS); nada se guarda ni se envía.
-// Usa $, $$ y avisar() definidos en script.js.
+// Usa $, $$, avisar(), pacientes(), buscarPaciente() y opcionPaciente() definidos en script.js.
 
 (() => {
   // En el dibujo solo se usan negro (base), rojo (mal estado) y azul (buen estado)
@@ -30,12 +30,6 @@
 
   const CARAS = { V: "vestibular", L: "lingual", M: "mesial", D: "distal", O: "oclusal" };
 
-  const PACIENTES = {
-    1: { nombre: "Paciente Uno", dni: "00000001" },
-    2: { nombre: "Paciente Dos", dni: "00000002" },
-    3: { nombre: "Paciente Tres", dni: "00000003" },
-  };
-
   // Geometría del dibujo (unidades del viewBox)
   const PASO = 44, ANCHO = 40, MEDIO = 16, MARGEN = 12, RAIZ = 26, CAJA = 18;
   const FILAS = [
@@ -57,7 +51,7 @@
   // los registros guardados se congelan. El primer registro de cada paciente es, de hecho, el de partida.
   // Lo que se edita en pantalla es «trabajo», una copia del último registro; solo pasa a la lista al guardar.
   const registros = {};
-  const actual = { paciente: "1", herramienta: "caries" };
+  const actual = { paciente: null, herramienta: "caries" }; // sin paciente hasta que se elija uno
   let trabajo = null; // copia de trabajo de actual.paciente
   let base = ""; // huella del último guardado (o del punto de partida) para detectar cambios
   let pendiente = null; // diente/cara que espera el modal de sigla o estado
@@ -77,7 +71,7 @@
     const hallazgos = datos.hallazgos.map((h) => [h.diente, h.cara || "", h.tipo, h.sigla || "", h.estado || ""].join("|")).sort();
     return JSON.stringify([hallazgos, datos.especificaciones, datos.observaciones]);
   }
-  const hayCambios = () => huella(trabajo) !== base;
+  const hayCambios = () => trabajo !== null && huella(trabajo) !== base;
 
   // Prepara la copia de trabajo de actual.paciente: parte del último registro (o vacía si no tiene)
   function abrir() {
@@ -281,8 +275,19 @@
     $("#odo-sin-guardar").classList.toggle("d-none", !cambios);
   }
 
+  // Muestra en el selector el paciente elegido (o lo deja vacío si aún no hay uno)
+  function mostrarElegido() {
+    const paciente = pacientes().find((p) => p.id === actual.paciente);
+    $("#odo-buscar").value = paciente ? opcionPaciente(paciente) : "";
+    return paciente;
+  }
+
   function render() {
-    const paciente = PACIENTES[actual.paciente];
+    const paciente = mostrarElegido();
+    $("#odo-ayuda").classList.toggle("d-none", Boolean(paciente));
+    $("#odo-titulo-paciente").classList.toggle("d-none", !paciente);
+    $("#odo-contenido").classList.toggle("d-none", !paciente);
+    if (!paciente) return; // sin paciente elegido: solo el selector, sin dibujo
     $("#odo-paciente").textContent = `${paciente.nombre} (DNI ${paciente.dni})`;
 
     const guardados = lista();
@@ -353,18 +358,41 @@
   const puedeSalir = () =>
     !hayCambios() || confirm("Hay cambios sin guardar en el odontograma. Si continúa, se perderán. ¿Desea continuar?");
 
-  // ---------- Eventos ----------
-  // «Abrir odontograma» desde la vista del paciente (modal Ver de Pacientes)
-  $("#ver-btn-odontograma").addEventListener("click", (event) => {
-    const paciente = event.currentTarget.dataset.paciente;
+  // Cambia al paciente indicado; si hay cambios sin guardar y no se confirma, no cambia
+  function elegir(paciente) {
     if (paciente !== actual.paciente) {
-      if (!puedeSalir()) return;
+      if (!puedeSalir()) {
+        mostrarElegido();
+        return false;
+      }
       actual.paciente = paciente;
       abrir();
     }
-    bootstrap.Modal.getOrCreateInstance($("#modal-ver-paciente")).hide();
     render();
+    return true;
+  }
+
+  // Abre el odontograma de un paciente desde otra vista (Pacientes → Ver, Consultas → Ver odontograma)
+  window.abrirOdontograma = (paciente) => {
+    if (!elegir(paciente)) return false;
     location.hash = "odontograma";
+    return true;
+  };
+
+  // ---------- Eventos ----------
+  // «Abrir odontograma» desde la vista del paciente (modal Ver de Pacientes)
+  $("#ver-btn-odontograma").addEventListener("click", (event) => {
+    if (!elegir(event.currentTarget.dataset.paciente)) return;
+    bootstrap.Modal.getOrCreateInstance($("#modal-ver-paciente")).hide();
+    location.hash = "odontograma";
+  });
+
+  // Selector de paciente de la vista Odontograma
+  $("#odo-selector").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const paciente = buscarPaciente($("#odo-buscar").value);
+    if (!paciente) return avisar("Paciente no encontrado");
+    elegir(paciente.id);
   });
 
   panel.addEventListener("click", (event) => {
@@ -430,6 +458,5 @@
     avisar("Odontograma guardado · Demo: no se guardan datos");
   });
 
-  abrir();
   render();
 })();

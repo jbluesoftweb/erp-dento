@@ -46,8 +46,9 @@
       </div>
       <a href="#inicio"><i class="bi bi-house"></i> Inicio</a>
       <a href="#usuarios"><i class="bi bi-person-gear"></i> Usuarios y roles</a>
+      <a href="#consultas"><i class="bi bi-calendar-check"></i> Consultas</a>
       <a href="#pacientes"><i class="bi bi-people"></i> Pacientes</a>
-      <a href="#atenciones"><i class="bi bi-calendar-check"></i> Atenciones y citas</a>
+      <a href="#odontograma"><i class="bi bi-grid-3x3"></i> Odontograma</a>
       <a href="#examenes"><i class="bi bi-file-earmark-medical"></i> Exámenes</a>
       <a href="#pagos"><i class="bi bi-cash-coin"></i> Pagos</a>
       <a href="#caja"><i class="bi bi-bar-chart"></i> Caja y estadísticas</a>
@@ -116,12 +117,21 @@
       <div class="view-head">
         <div>
           <a href="#pacientes" class="link-volver"><i class="bi bi-arrow-left"></i> Pacientes</a>
-          <h2>Odontograma · <span id="odo-paciente">Paciente Uno</span></h2>
+          <h2>Odontograma<span id="odo-titulo-paciente" class="d-none"> · <span id="odo-paciente"></span></span></h2>
         </div>
       </div>
       <p class="odo-demo"><i class="bi bi-info-circle"></i> Demo: no se guardan datos</p>
 
-      <div class="card p-3 mb-3">
+      <form id="odo-selector" class="card p-3 mb-3 odo-selector js-propio" role="search">
+        <label class="form-label" for="odo-buscar">Paciente</label>
+        <div class="d-flex gap-2">
+          <input id="odo-buscar" class="form-control" list="lista-pacientes" placeholder="Nombre o DNI" autocomplete="off" required>
+          <button class="btn btn-primary">Entrar</button>
+        </div>
+        <small id="odo-ayuda" class="muted mt-2">Busque al paciente por nombre o DNI y pulse Entrar para ver su odontograma.</small>
+      </form>
+
+      <div id="odo-contenido" class="card p-3 mb-3 d-none">
         <div class="odo-barra">
           <small id="odo-meta" class="muted"></small>
           <div class="odo-contadores">
@@ -149,21 +159,34 @@
       </div>
     </section>
 
-    <section id="atenciones" class="view">
+    <section id="consultas" class="view">
       <div class="view-head">
-        <h2>Atenciones y citas</h2>
-        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modal-atencion"><i class="bi bi-plus-lg"></i> Nueva atención</button>
+        <h2>Consultas</h2>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modal-consulta"><i class="bi bi-plus-lg"></i> Nueva</button>
       </div>
-      <div class="card p-3 mb-3 table-responsive"><h3>Historial · Paciente Uno</h3><table class="table">
-        <tr><th>Fecha</th><th>Profesional</th><th>Motivo</th><th>Tratamiento</th></tr>
-        <tr><td>02/12/2026</td><td>Dra. Ejemplo</td><td>Limpieza</td><td>Profilaxis</td></tr>
-        <tr><td>04/11/2026</td><td>Dra. Muestra</td><td>Dolor molar</td><td>Curación</td></tr>
-      </table></div>
-      <div class="card p-3 table-responsive"><h3>Próximas citas</h3><table class="table">
-        <tr><th>Fecha</th><th>Hora</th><th>Paciente</th></tr>
-        <tr><td>03/12/2026</td><td>09:30</td><td>Paciente Dos</td></tr>
-        <tr><td>04/12/2026</td><td>11:00</td><td>Paciente Tres</td></tr>
-      </table></div>
+      <div class="card p-3">
+        <form id="form-buscar-consulta" class="d-flex gap-2 mb-2 js-propio" role="search">
+          <input id="buscar-consulta" type="search" class="form-control" placeholder="Buscar por paciente" aria-label="Buscar consulta por paciente">
+          <button class="btn btn-outline-light text-nowrap"><i class="bi bi-search"></i> Buscar</button>
+        </form>
+        <div class="table-responsive"><table class="table align-middle"><thead><tr><th>N°</th><th>Paciente</th><th>Fecha</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody id="tabla-consultas">
+            <tr data-dias="0" data-hora="09:00"><td>1</td><td>Paciente Uno</td><td></td><td><span class="badge text-bg-warning">Pendiente</span></td><td><button type="button" class="btn btn-sm btn-outline-light js-editar-consulta"><i class="bi bi-pencil"></i> Editar</button></td></tr>
+            <tr data-dias="1" data-hora="10:30"><td>2</td><td>Paciente Dos</td><td></td><td><span class="badge text-bg-success">Terminado</span></td><td><button type="button" class="btn btn-sm btn-outline-light js-editar-consulta"><i class="bi bi-pencil"></i> Editar</button></td></tr>
+            <tr data-fecha="2026-12-14T11:00"><td>3</td><td>Paciente Tres</td><td></td><td><span class="badge text-bg-success">Terminado</span></td><td><button type="button" class="btn btn-sm btn-outline-light js-editar-consulta"><i class="bi bi-pencil"></i> Editar</button></td></tr>
+            <tr data-fecha="2026-12-13T16:00"><td>4</td><td>Paciente Uno</td><td></td><td><span class="badge text-bg-success">Terminado</span></td><td><button type="button" class="btn btn-sm btn-outline-light js-editar-consulta"><i class="bi bi-pencil"></i> Editar</button></td></tr>
+          </tbody></table></div>
+        <nav class="mt-3" aria-label="Páginas de consultas">
+          <ul class="pagination justify-content-center m-0">
+            <li class="page-item"><button type="button" class="page-link" data-demo aria-label="Página anterior">&lsaquo;</button></li>
+            <li class="page-item active"><button type="button" class="page-link" data-demo aria-current="page">1</button></li>
+            <li class="page-item"><button type="button" class="page-link" data-demo>2</button></li>
+            <li class="page-item disabled"><span class="page-link">…</span></li>
+            <li class="page-item"><button type="button" class="page-link" data-demo>30</button></li>
+            <li class="page-item"><button type="button" class="page-link" data-demo aria-label="Página siguiente">&rsaquo;</button></li>
+          </ul>
+        </nav>
+      </div>
     </section>
 
     <section id="examenes" class="view">
@@ -296,22 +319,41 @@
   </div>
 </div>
 
-<div class="modal fade" id="modal-atencion" tabindex="-1" aria-labelledby="modal-atencion-titulo" aria-hidden="true">
+<div class="modal fade" id="modal-consulta" tabindex="-1" aria-labelledby="modal-consulta-titulo" aria-hidden="true">
   <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down">
-    <form class="modal-content js-registro">
+    <form id="form-consulta" class="modal-content js-registro">
       <div class="modal-header">
-        <h3 class="modal-title" id="modal-atencion-titulo">Nueva atención o cita</h3>
+        <h3 class="modal-title" id="modal-consulta-titulo">Nueva consulta</h3>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
       <div class="modal-body d-grid gap-2">
-        <label class="form-label">Paciente <input class="form-control"></label>
-        <label class="form-label">Fecha y hora <input type="datetime-local" class="form-control"></label>
-        <label class="form-label">Profesional <input class="form-control"></label>
-        <label class="form-label">Motivo <input class="form-control"></label>
-        <label class="form-label">Tratamiento <input class="form-control"></label>
-        <label class="form-label">Observaciones <textarea class="form-control"></textarea></label>
+        <label class="form-label">Paciente <input name="paciente" class="form-control" list="lista-pacientes" placeholder="Nombre o DNI" autocomplete="off" required></label>
+        <fieldset class="consulta-nuevo">
+          <legend>¿No lo encuentra? Agregue un paciente nuevo</legend>
+          <div class="row g-2">
+            <div class="col-sm-8"><label class="form-label">Nombres y apellidos <input name="nuevoNombre" class="form-control" autocomplete="off"></label></div>
+            <div class="col-sm-4"><label class="form-label">DNI <input name="nuevoDni" class="form-control" inputmode="numeric" autocomplete="off"></label></div>
+          </div>
+        </fieldset>
+        <label class="form-label">Profesional <select name="profesional" class="form-select"><option>Dra. Ejemplo</option><option>Dra. Muestra</option></select></label>
+        <label class="form-label">Fecha y hora <input name="fecha" type="datetime-local" class="form-control" required></label>
+        <fieldset class="consulta-motivos">
+          <legend>Motivo</legend>
+          <div class="form-check"><input class="form-check-input" type="checkbox" name="motivo" value="Curación" id="motivo-curacion"><label class="form-check-label" for="motivo-curacion">Curación</label></div>
+          <div class="form-check"><input class="form-check-input" type="checkbox" name="motivo" value="Diagnóstico" id="motivo-diagnostico"><label class="form-check-label" for="motivo-diagnostico">Diagnóstico</label></div>
+          <div class="form-check"><input class="form-check-input" type="checkbox" name="motivo" value="Profilaxis" id="motivo-profilaxis"><label class="form-check-label" for="motivo-profilaxis">Profilaxis</label></div>
+          <div class="form-check"><input class="form-check-input" type="checkbox" name="motivo" value="Otros" id="motivo-otros"><label class="form-check-label" for="motivo-otros">Otros</label></div>
+        </fieldset>
+        <div class="row g-2">
+          <div class="col-6"><label class="form-label">Monto S/ <input name="monto" type="number" min="0" step="0.01" inputmode="decimal" class="form-control"></label></div>
+          <div class="col-6"><label class="form-label">Método de pago <select name="metodo" class="form-select"><option>Efectivo</option><option>Yape</option><option>Plin</option><option>Tarjeta</option><option>Transferencia</option><option>Otro</option></select></label></div>
+        </div>
+        <label class="form-label">Estado <select name="estado" class="form-select"><option selected>Pendiente</option><option>Terminado</option></select></label>
+        <label class="form-label">Detalle <textarea name="detalle" class="form-control" rows="2"></textarea></label>
+        <label class="form-label">Tratamiento <textarea name="tratamiento" class="form-control" rows="2"></textarea></label>
       </div>
       <div class="modal-footer">
+        <button type="button" id="consulta-btn-odontograma" class="btn btn-outline-light me-auto" disabled><i class="bi bi-grid-3x3"></i> Ver odontograma</button>
         <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cancelar</button>
         <button type="submit" class="btn btn-primary">Guardar</button>
       </div>
@@ -428,6 +470,9 @@
     </div>
   </div>
 </div>
+
+<!-- Sugerencias de pacientes (se llena desde la tabla de Pacientes) -->
+<datalist id="lista-pacientes"></datalist>
 
 <div id="aviso" class="aviso" role="status"></div>
 

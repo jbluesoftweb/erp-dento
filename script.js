@@ -17,8 +17,7 @@ function mostrar() {
   if (!vista) $("#captcha").checked = false; // el captcha se desmarca al salir
 
   $$(".view").forEach((v) => v.classList.toggle("show", v === vista));
-  const seccion = id === "odontograma" ? "#pacientes" : location.hash; // el odontograma pertenece a Pacientes
-  $$(".sidebar a").forEach((a) => a.classList.toggle("active", a.hash === seccion));
+  $$(".sidebar a").forEach((a) => a.classList.toggle("active", a.hash === location.hash));
 
   bootstrap.Offcanvas.getInstance($("#menu"))?.hide();
   window.scrollTo(0, 0);
@@ -72,7 +71,7 @@ $("#login form").addEventListener("submit", (event) => {
   location.hash = "inicio";
 });
 
-$$(".content form:not(#form-marca)").forEach((form) =>
+$$(".content form:not(#form-marca, .js-propio)").forEach((form) =>
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     avisar("Demo: no se guardan datos");
@@ -185,6 +184,103 @@ $("#modal-paciente").addEventListener("hidden.bs.modal", () => {
   if ($("#modal-paciente-titulo").textContent !== "Editar paciente") return;
   $("#modal-paciente form").reset();
   $("#modal-paciente-titulo").textContent = "Nuevo paciente";
+});
+
+// Pacientes de la tabla, usados por las sugerencias (datalist) de Odontograma y Consultas
+function pacientes() {
+  return [...$$("#tabla-pacientes tr")].map((fila) => ({
+    id: fila.dataset.paciente,
+    nombre: fila.cells[0].textContent.trim(),
+    dni: fila.cells[1].textContent.trim(),
+  }));
+}
+
+const opcionPaciente = (p) => `${p.nombre} · ${p.dni}`;
+
+// Acepta la opción sugerida («Paciente Uno · 00000001»), el nombre exacto o el DNI exacto
+function buscarPaciente(texto) {
+  const buscado = texto.trim().toLowerCase();
+  if (!buscado) return null;
+  return pacientes().find((p) => [opcionPaciente(p), p.nombre, p.dni].some((v) => v.toLowerCase() === buscado)) || null;
+}
+
+$("#lista-pacientes").append(...pacientes().map((p) => new Option(opcionPaciente(p))));
+
+// Consultas: fechas de ejemplo (hoy y ayer se calculan), búsqueda por paciente
+const dos = (n) => String(n).padStart(2, "0");
+
+$$("#tabla-consultas tr").forEach((fila) => {
+  if (fila.dataset.dias) {
+    const d = new Date();
+    d.setDate(d.getDate() - Number(fila.dataset.dias));
+    fila.dataset.fecha = `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}T${fila.dataset.hora}`;
+  }
+  const [anio, mes, dia] = fila.dataset.fecha.slice(0, 10).split("-");
+  fila.cells[2].textContent = `${dia}/${mes}/${anio}`;
+});
+
+function filtrarConsultas() {
+  const texto = $("#buscar-consulta").value.trim().toLowerCase();
+  $$("#tabla-consultas tr").forEach((fila) =>
+    fila.classList.toggle("d-none", !fila.cells[1].textContent.toLowerCase().includes(texto))
+  );
+}
+
+$("#buscar-consulta").addEventListener("input", filtrarConsultas);
+$("#form-buscar-consulta").addEventListener("submit", (event) => {
+  event.preventDefault();
+  filtrarConsultas();
+});
+
+// Consultas: un mismo modal para Nueva y Editar (demo, no guarda)
+const formConsulta = $("#form-consulta");
+const modalConsulta = bootstrap.Modal.getOrCreateInstance($("#modal-consulta"));
+
+// Reglas: el paciente (de la lista o nuevo) y la fecha siempre; Detalle y Tratamiento solo si está Terminado
+function validarConsulta() {
+  const campos = formConsulta.elements;
+  const texto = campos.paciente.value.trim();
+  const encontrado = buscarPaciente(texto);
+  const nuevo = campos.nuevoNombre.value.trim() !== "";
+  campos.paciente.required = !nuevo;
+  campos.paciente.setCustomValidity(
+    texto && !encontrado && !nuevo ? "Paciente no encontrado. Elíjalo de la lista o agréguelo como paciente nuevo." : ""
+  );
+  const terminado = campos.estado.value === "Terminado";
+  campos.detalle.required = terminado;
+  campos.tratamiento.required = terminado;
+  $("#consulta-btn-odontograma").disabled = !encontrado;
+}
+
+["input", "change"].forEach((tipo) => formConsulta.addEventListener(tipo, validarConsulta));
+$("#modal-consulta").addEventListener("show.bs.modal", validarConsulta);
+
+$("#tabla-consultas").addEventListener("click", (event) => {
+  const boton = event.target.closest(".js-editar-consulta");
+  if (!boton) return;
+  const fila = boton.closest("tr");
+  const nombre = fila.cells[1].textContent.trim();
+  const paciente = buscarPaciente(nombre);
+  formConsulta.reset();
+  formConsulta.elements.paciente.value = paciente ? opcionPaciente(paciente) : nombre;
+  formConsulta.elements.fecha.value = fila.dataset.fecha;
+  formConsulta.elements.estado.value = fila.cells[3].textContent.trim();
+  $("#modal-consulta-titulo").textContent = "Editar consulta";
+  modalConsulta.show();
+});
+
+// Al cerrar, el formulario vuelve a ser «Nueva consulta» y queda vacío
+$("#modal-consulta").addEventListener("hidden.bs.modal", () => {
+  formConsulta.reset();
+  $("#modal-consulta-titulo").textContent = "Nueva consulta";
+  validarConsulta();
+});
+
+// «Ver odontograma»: cierra el modal y abre el odontograma del paciente (abrirOdontograma está en odontograma.js)
+$("#consulta-btn-odontograma").addEventListener("click", () => {
+  const paciente = buscarPaciente(formConsulta.elements.paciente.value);
+  if (!paciente || !abrirOdontograma(paciente.id)) return;
+  modalConsulta.hide();
 });
 
 window.addEventListener("hashchange", mostrar);
