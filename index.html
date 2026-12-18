@@ -51,7 +51,6 @@
       <a href="#pacientes"><i class="bi bi-people"></i> Pacientes</a>
       <a href="#odontograma"><i class="bi bi-grid-3x3"></i> Odontograma</a>
       <a href="#examenes"><i class="bi bi-file-earmark-medical"></i> Exámenes</a>
-      <a href="#pagos"><i class="bi bi-cash-coin"></i> Pagos</a>
       <a href="#caja"><i class="bi bi-bar-chart"></i> Caja y estadísticas</a>
       <a href="#personalizacion"><i class="bi bi-palette"></i> Personalización</a>
       <a href="#respaldo"><i class="bi bi-download"></i> Exportar y respaldo</a>
@@ -232,21 +231,6 @@
         <p id="exa-vacio" class="card p-3 muted text-center d-none">Aún no hay exámenes registrados</p>
         <div id="exa-lista" class="row g-3"></div>
       </div>
-    </section>
-
-    <section id="pagos" class="view">
-      <div class="view-head">
-        <h2>Pagos</h2>
-        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modal-pago"><i class="bi bi-plus-lg"></i> Nuevo pago</button>
-      </div>
-      <div class="card p-3 table-responsive"><h3>Hoy · S/ 610.00</h3><table class="table">
-        <tr><th>Paciente</th><th>Método</th><th>Monto</th></tr>
-        <tr><td>Paciente Uno</td><td>Efectivo</td><td>S/ 80.00</td></tr>
-        <tr><td>Paciente Dos</td><td>Yape</td><td>S/ 150.00</td></tr>
-        <tr><td>Paciente Tres</td><td>Plin</td><td>S/ 60.00</td></tr>
-        <tr><td>Paciente Cuatro</td><td>Tarjeta</td><td>S/ 200.00</td></tr>
-        <tr><td>Paciente Cinco</td><td>Transferencia</td><td>S/ 120.00</td></tr>
-      </table></div>
     </section>
 
     <section id="caja" class="view">
@@ -480,16 +464,15 @@
 
 <div class="modal fade" id="modal-pago" tabindex="-1" aria-labelledby="modal-pago-titulo" aria-hidden="true">
   <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down">
-    <form class="modal-content js-registro">
+    <form id="form-pago" class="modal-content js-propio">
       <div class="modal-header">
-        <h3 class="modal-title" id="modal-pago-titulo">Nuevo pago</h3>
+        <h3 class="modal-title" id="modal-pago-titulo">Editar pago</h3>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
       <div class="modal-body d-grid gap-2">
-        <label class="form-label">Paciente <input class="form-control"></label>
-        <label class="form-label">Atención <input class="form-control"></label>
-        <label class="form-label">Monto S/ <input type="number" min="0" step="0.01" class="form-control"></label>
-        <label class="form-label">Método <select class="form-select"><option>Efectivo</option><option>Transferencia</option><option>Yape</option><option>Plin</option><option>Tarjeta</option></select></label>
+        <label class="form-label">Paciente <input name="paciente" class="form-control" readonly></label>
+        <label class="form-label">Monto S/ <input name="monto" type="number" min="0.01" step="0.01" inputmode="decimal" class="form-control" required></label>
+        <label class="form-label">Método <select name="metodo" class="form-select" required><option>Efectivo</option><option>Yape</option><option>Plin</option><option>Tarjeta</option><option>Transferencia</option><option>Otro</option></select></label>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cancelar</button>

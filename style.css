@@ -128,6 +128,12 @@ h3 { font-size: 1.1rem; }
 @media (max-width: 575.98px), (pointer: coarse) {
   #caja .btn, #caja .form-control { min-height: 44px; }
   #caja .btn-sm { display: inline-flex; align-items: center; gap: 0.25rem; }
+  #modal-pago .btn, #modal-pago .form-control, #modal-pago .form-select { min-height: 44px; }
+}
+/* Editar pago: el paciente es de solo lectura y se distingue de los campos editables */
+#modal-pago .form-control[readonly] { background: var(--bg); color: var(--muted); }
+@media (max-width: 575.98px) {
+  #modal-pago .modal-footer .btn { flex: 1 1 0; }
 }
 
 /* Exámenes */

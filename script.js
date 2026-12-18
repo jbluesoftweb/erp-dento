@@ -11,6 +11,8 @@ function avisar(texto) {
 function mostrar() {
   const id = location.hash.slice(1);
   const vista = [...$$(".view")].find((v) => v.id === id);
+  // Hash desconocido (p. ej. un enlace guardado a una vista que ya no existe): va a Inicio. Sin hash o #salir: pantalla de ingreso
+  if (!vista && id && id !== "salir") return location.replace("#inicio");
 
   $("#login").classList.toggle("d-none", Boolean(vista));
   $("#app").classList.toggle("d-none", !vista);
@@ -408,8 +410,8 @@ function detalleCaja() {
   $("#caja-pagos").innerHTML = caja.pagos
     .map(
       (p, i) =>
-        `<tr><td>${i + 1}</td><td>${p.paciente}</td><td>${p.metodo}</td><td>${soles(p.monto)}</td>` +
-        `<td><span class="badge text-bg-success">${p.estado}</span></td>` +
+        `<tr><td>${i + 1}</td><td>${escapar(p.paciente)}</td><td>${escapar(p.metodo)}</td><td>${soles(p.monto)}</td>` +
+        `<td><span class="badge text-bg-success">${escapar(p.estado)}</span></td>` +
         (abierta ? `<td><button type="button" class="btn btn-sm btn-outline-light js-editar-pago" data-pago="${i}"><i class="bi bi-pencil"></i> Editar</button></td>` : "") +
         `</tr>`
     )
@@ -417,7 +419,7 @@ function detalleCaja() {
   $("#caja-total").textContent = soles(sumar(caja.pagos));
   $$(".js-caja-editable").forEach((celda) => celda.classList.toggle("d-none", !abierta));
   $("#caja-metodos").innerHTML = METODOS.filter((m) => porMetodo(caja, m) > 0)
-    .map((m) => `<li><span>${m}</span><b>${soles(porMetodo(caja, m))}</b></li>`)
+    .map((m) => `<li><span>${escapar(m)}</span><b>${soles(porMetodo(caja, m))}</b></li>`)
     .join("");
 
   $("#caja-aviso-cerrada").classList.toggle("d-none", abierta);
@@ -459,24 +461,45 @@ $("#caja-btn-reabrir").addEventListener("click", () => {
   avisar("Caja reabierta · Demo: no se guardan datos");
 });
 
-// Editar pago (solo con la caja abierta): reutiliza el modal de Pagos con los datos cargados (demo, no guarda)
+// Editar pago (solo con la caja abierta): cambia monto y método en memoria (demo, no se guarda).
+// El paciente no se cambia aquí: el pago pertenece a una consulta.
+const formPago = $("#form-pago");
+const modalPago = bootstrap.Modal.getOrCreateInstance($("#modal-pago"));
+let pagoEditando = null; // pago de cajaActual.pagos que se edita
+
 $("#caja-pagos").addEventListener("click", (event) => {
   const boton = event.target.closest(".js-editar-pago");
   if (!boton || cajaActual.estado !== "Abierta") return;
   const p = cajaActual.pagos[boton.dataset.pago];
-  const [paciente, , monto] = $$("#modal-pago input");
-  paciente.value = p.paciente;
-  monto.value = p.monto.toFixed(2);
-  $("#modal-pago select").value = p.metodo;
-  $("#modal-pago-titulo").textContent = "Editar pago";
-  bootstrap.Modal.getOrCreateInstance($("#modal-pago")).show();
+  if (!p) return;
+  const campos = formPago.elements;
+  formPago.reset();
+  pagoEditando = p;
+  campos.paciente.value = p.paciente;
+  campos.monto.value = p.monto.toFixed(2);
+  campos.metodo.value = p.metodo;
+  modalPago.show();
 });
 
-// Al cerrar una edición, el modal vuelve a ser «Nuevo pago»
+formPago.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!pagoEditando || cajaActual.estado !== "Abierta") return;
+  const campos = formPago.elements;
+  const monto = Math.round(Number(campos.monto.value) * 100) / 100;
+  if (!(monto >= 0.01)) return avisar("Ingrese un monto válido (mínimo S/ 0.01)");
+  if (!METODOS.includes(campos.metodo.value)) return avisar("Elija un método de pago");
+  pagoEditando.monto = monto;
+  pagoEditando.metodo = campos.metodo.value;
+  modalPago.hide(); // al ocultarse se limpia el formulario
+  listarCajas();
+  detalleCaja();
+  actualizarInicio();
+  avisar("Pago actualizado · Demo: no se guardan datos");
+});
+
 $("#modal-pago").addEventListener("hidden.bs.modal", () => {
-  if ($("#modal-pago-titulo").textContent !== "Editar pago") return;
-  $("#modal-pago form").reset();
-  $("#modal-pago-titulo").textContent = "Nuevo pago";
+  formPago.reset();
+  pagoEditando = null;
 });
 
 listarCajas();
