@@ -265,6 +265,7 @@ $("#tabla-consultas").addEventListener("click", (event) => {
   formConsulta.elements.paciente.value = paciente ? opcionPaciente(paciente) : nombre;
   formConsulta.elements.fecha.value = fila.dataset.fecha;
   formConsulta.elements.estado.value = fila.cells[3].textContent.trim();
+  formConsulta.dataset.profesional = fila.dataset.profesional || ""; // el select se llena al abrir (ver Profesionales)
   $("#modal-consulta-titulo").textContent = "Editar consulta";
   modalConsulta.show();
 });
@@ -272,6 +273,7 @@ $("#tabla-consultas").addEventListener("click", (event) => {
 // Al cerrar, el formulario vuelve a ser «Nueva consulta» y queda vacío
 $("#modal-consulta").addEventListener("hidden.bs.modal", () => {
   formConsulta.reset();
+  delete formConsulta.dataset.profesional;
   $("#modal-consulta-titulo").textContent = "Nueva consulta";
   validarConsulta();
 });
@@ -578,6 +580,125 @@ formExamen.addEventListener("submit", (event) => {
   listarExamenes();
   avisar("Examen registrado · Demo: no se guardan datos");
 });
+
+// ---------- Profesionales ----------
+// Datos en memoria (demo). Modelo pensado para la base de datos:
+//   profesionales (id, nombre, cop único, especialidad, celular, estado).
+//   usuarios.profesional_id es opcional, único y apunta a profesionales (un usuario puede no atender pacientes).
+// En el sistema final todas las tablas llevarán creado_por, creado_en, modificado_por y modificado_en;
+// el registro de actividad («quién hizo qué») se diseña aparte.
+const profesionales = [
+  { id: 1, nombre: "Dra. Ejemplo", cop: "000001", especialidad: "Odontología general", celular: "900 000 011", estado: "Activo" },
+  { id: 2, nombre: "Dra. Muestra", cop: "000002", especialidad: "Endodoncia", celular: "900 000 012", estado: "Activo" },
+];
+
+const formProfesional = $("#form-profesional");
+const modalProfesional = bootstrap.Modal.getOrCreateInstance($("#modal-profesional"));
+let profEditando = null; // id del profesional que se edita; null = nuevo
+
+const buscarProfesional = (id) => profesionales.find((p) => String(p.id) === String(id));
+const profesionalesActivos = () => profesionales.filter((p) => p.estado === "Activo");
+const copNormalizado = (cop) => cop.replace(/^0+(?=\d)/, ""); // «000001» y «1» son el mismo COP
+const badgeProfesional = (estado) =>
+  estado === "Activo" ? `<span class="badge text-bg-success">Activo</span>` : `<span class="badge text-bg-secondary">Inactivo</span>`;
+
+function listarProfesionales() {
+  $("#tabla-profesionales").innerHTML = profesionales
+    .map(
+      (p) =>
+        `<tr><td>${escapar(p.nombre)}</td><td>${escapar(p.cop)}</td><td>${escapar(p.especialidad || "—")}</td>` +
+        `<td>${escapar(p.celular || "—")}</td><td>${badgeProfesional(p.estado)}</td>` +
+        `<td><button type="button" class="btn btn-sm btn-outline-light js-editar-profesional" data-id="${p.id}"><i class="bi bi-pencil"></i> Editar</button></td></tr>`
+    )
+    .join("");
+  // Usuarios y roles muestra el nombre vigente del profesional asociado
+  $$(".js-prof-asociado").forEach((celda) => (celda.textContent = buscarProfesional(celda.dataset.profesional)?.nombre || "—"));
+}
+
+$("#tabla-profesionales").addEventListener("click", (event) => {
+  const boton = event.target.closest(".js-editar-profesional");
+  if (!boton) return;
+  const p = buscarProfesional(boton.dataset.id);
+  if (!p) return;
+  const campos = formProfesional.elements;
+  formProfesional.reset();
+  profEditando = p.id;
+  campos.nombre.value = p.nombre;
+  campos.cop.value = p.cop;
+  campos.especialidad.value = p.especialidad;
+  campos.celular.value = p.celular;
+  campos.estado.value = p.estado;
+  $("#modal-profesional-titulo").textContent = "Editar profesional";
+  modalProfesional.show();
+});
+
+// COP: solo dígitos (se quitan los demás caracteres al escribir o pegar)
+formProfesional.elements.cop.addEventListener("input", (event) => {
+  event.target.value = event.target.value.replace(/\D/g, "");
+});
+
+formProfesional.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const campos = formProfesional.elements;
+  const datos = {
+    nombre: campos.nombre.value.trim(),
+    cop: campos.cop.value.trim(),
+    especialidad: campos.especialidad.value.trim(),
+    celular: campos.celular.value.trim(),
+    estado: campos.estado.value,
+  };
+  if (!datos.nombre) return avisar("Ingrese el nombre completo");
+  if (!/^\d+$/.test(datos.cop)) return avisar("El COP debe tener solo dígitos");
+  const repetido = profesionales.find((p) => p.id !== profEditando && copNormalizado(p.cop) === copNormalizado(datos.cop));
+  if (repetido) return avisar(`El COP ${datos.cop} ya está registrado para ${repetido.nombre}`);
+
+  if (profEditando) Object.assign(buscarProfesional(profEditando), datos);
+  else profesionales.push({ id: Math.max(0, ...profesionales.map((p) => p.id)) + 1, ...datos });
+  listarProfesionales();
+  modalProfesional.hide(); // al ocultarse se limpia el formulario
+  avisar("Profesional guardado · Demo: no se guardan datos");
+});
+
+// Al cerrar, el formulario vuelve a ser «Nuevo profesional» y queda vacío
+$("#modal-profesional").addEventListener("hidden.bs.modal", () => {
+  formProfesional.reset();
+  profEditando = null;
+  $("#modal-profesional-titulo").textContent = "Nuevo profesional";
+});
+
+// Consultas: el select se llena con los profesionales Activos al abrir el modal.
+// Si se edita una consulta cuyo profesional ahora está Inactivo, se agrega igual y queda seleccionado.
+$("#modal-consulta").addEventListener("show.bs.modal", () => {
+  const select = formConsulta.elements.profesional;
+  const actual = buscarProfesional(formConsulta.dataset.profesional);
+  const opciones = profesionalesActivos().map((p) => new Option(p.nombre, p.id));
+  if (actual && actual.estado !== "Activo") opciones.push(new Option(`${actual.nombre} (inactivo)`, actual.id));
+  if (!opciones.length) opciones.push(new Option("No hay profesionales activos", ""));
+  select.replaceChildren(...opciones);
+  if (actual) select.value = actual.id;
+});
+
+// Usuarios y roles: «Profesional asociado» solo para Administrador u Odontóloga (demo, no guarda)
+const formUsuario = $("#form-usuario");
+const ROLES_PROFESIONAL = ["Administrador", "Odontóloga"];
+
+function rolUsuario() {
+  const visible = ROLES_PROFESIONAL.includes(formUsuario.elements.rol.value);
+  $("#usuario-profesional").classList.toggle("d-none", !visible);
+  if (!visible) formUsuario.elements.profesional.value = "";
+}
+
+formUsuario.elements.rol.addEventListener("change", rolUsuario);
+
+$("#modal-usuario").addEventListener("show.bs.modal", () => {
+  const select = formUsuario.elements.profesional;
+  const elegido = select.value;
+  select.replaceChildren(new Option("Sin asociar", ""), ...profesionalesActivos().map((p) => new Option(p.nombre, p.id)));
+  select.value = buscarProfesional(elegido)?.estado === "Activo" ? elegido : "";
+  rolUsuario();
+});
+
+listarProfesionales();
 
 window.addEventListener("hashchange", mostrar);
 aplicarMarca();

@@ -149,3 +149,14 @@ h3 { font-size: 1.1rem; }
   #modal-consulta .modal-footer .btn { flex: 1 1 0; }
   #consulta-btn-odontograma { flex-basis: 100% !important; margin: 0.25rem !important; }
 }
+
+/* Profesionales y Usuarios */
+@media (max-width: 575.98px), (pointer: coarse) {
+  #profesionales .btn, #usuarios .btn,
+  #modal-profesional .btn, #modal-profesional .form-control, #modal-profesional .form-select,
+  #modal-usuario .btn, #modal-usuario .form-control, #modal-usuario .form-select { min-height: 44px; }
+  #profesionales .btn-sm { display: inline-flex; align-items: center; gap: 0.25rem; }
+}
+@media (max-width: 575.98px) {
+  #modal-profesional .modal-footer .btn, #modal-usuario .modal-footer .btn { flex: 1 1 0; }
+}

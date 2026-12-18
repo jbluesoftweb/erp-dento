@@ -46,6 +46,7 @@
       </div>
       <a href="#inicio"><i class="bi bi-house"></i> Inicio</a>
       <a href="#usuarios"><i class="bi bi-person-gear"></i> Usuarios y roles</a>
+      <a href="#profesionales"><i class="bi bi-person-vcard"></i> Profesionales</a>
       <a href="#consultas"><i class="bi bi-calendar-check"></i> Consultas</a>
       <a href="#pacientes"><i class="bi bi-people"></i> Pacientes</a>
       <a href="#odontograma"><i class="bi bi-grid-3x3"></i> Odontograma</a>
@@ -89,12 +90,23 @@
         <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modal-usuario"><i class="bi bi-plus-lg"></i> Nuevo usuario</button>
       </div>
       <div class="card p-3 table-responsive"><table class="table">
-        <tr><th>Nombre</th><th>Rol</th><th>Estado</th></tr>
-        <tr><td>Dra. Ejemplo</td><td>Administrador</td><td>Activo</td></tr>
-        <tr><td>Dra. Muestra</td><td>Odontóloga</td><td>Activo</td></tr>
-        <tr><td>Asistente Uno</td><td>Asistente</td><td>Activo</td></tr>
-        <tr><td>Recepción</td><td>Recepción</td><td>Activo</td></tr>
+        <tr><th>Nombre</th><th>Rol</th><th>Profesional asociado</th><th>Estado</th></tr>
+        <tr><td>Dra. Ejemplo</td><td>Administrador</td><td class="js-prof-asociado" data-profesional="1">Dra. Ejemplo</td><td>Activo</td></tr>
+        <tr><td>Dra. Muestra</td><td>Odontóloga</td><td class="js-prof-asociado" data-profesional="2">Dra. Muestra</td><td>Activo</td></tr>
+        <tr><td>Asistente Uno</td><td>Asistente</td><td>—</td><td>Activo</td></tr>
+        <tr><td>Recepción</td><td>Recepción</td><td>—</td><td>Activo</td></tr>
       </table></div>
+    </section>
+
+    <section id="profesionales" class="view">
+      <div class="view-head">
+        <h2>Profesionales</h2>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modal-profesional"><i class="bi bi-plus-lg"></i> Nuevo profesional</button>
+      </div>
+      <div class="card p-3">
+        <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Nombre</th><th>COP</th><th>Especialidad</th><th>Celular</th><th>Estado</th><th>Editar</th></tr></thead>
+          <tbody id="tabla-profesionales"></tbody></table></div>
+      </div>
     </section>
 
     <section id="pacientes" class="view">
@@ -171,10 +183,10 @@
         </form>
         <div class="table-responsive"><table class="table align-middle"><thead><tr><th>N°</th><th>Paciente</th><th>Fecha</th><th>Estado</th><th>Acciones</th></tr></thead>
           <tbody id="tabla-consultas">
-            <tr data-dias="0" data-hora="09:00"><td>1</td><td>Paciente Uno</td><td></td><td><span class="badge text-bg-warning">Pendiente</span></td><td><button type="button" class="btn btn-sm btn-outline-light js-editar-consulta"><i class="bi bi-pencil"></i> Editar</button></td></tr>
-            <tr data-dias="1" data-hora="10:30"><td>2</td><td>Paciente Dos</td><td></td><td><span class="badge text-bg-success">Terminado</span></td><td><button type="button" class="btn btn-sm btn-outline-light js-editar-consulta"><i class="bi bi-pencil"></i> Editar</button></td></tr>
-            <tr data-fecha="2026-12-14T11:00"><td>3</td><td>Paciente Tres</td><td></td><td><span class="badge text-bg-success">Terminado</span></td><td><button type="button" class="btn btn-sm btn-outline-light js-editar-consulta"><i class="bi bi-pencil"></i> Editar</button></td></tr>
-            <tr data-fecha="2026-12-13T16:00"><td>4</td><td>Paciente Uno</td><td></td><td><span class="badge text-bg-success">Terminado</span></td><td><button type="button" class="btn btn-sm btn-outline-light js-editar-consulta"><i class="bi bi-pencil"></i> Editar</button></td></tr>
+            <tr data-dias="0" data-hora="09:00" data-profesional="1"><td>1</td><td>Paciente Uno</td><td></td><td><span class="badge text-bg-warning">Pendiente</span></td><td><button type="button" class="btn btn-sm btn-outline-light js-editar-consulta"><i class="bi bi-pencil"></i> Editar</button></td></tr>
+            <tr data-dias="1" data-hora="10:30" data-profesional="2"><td>2</td><td>Paciente Dos</td><td></td><td><span class="badge text-bg-success">Terminado</span></td><td><button type="button" class="btn btn-sm btn-outline-light js-editar-consulta"><i class="bi bi-pencil"></i> Editar</button></td></tr>
+            <tr data-fecha="2026-12-14T11:00" data-profesional="1"><td>3</td><td>Paciente Tres</td><td></td><td><span class="badge text-bg-success">Terminado</span></td><td><button type="button" class="btn btn-sm btn-outline-light js-editar-consulta"><i class="bi bi-pencil"></i> Editar</button></td></tr>
+            <tr data-fecha="2026-12-13T16:00" data-profesional="2"><td>4</td><td>Paciente Uno</td><td></td><td><span class="badge text-bg-success">Terminado</span></td><td><button type="button" class="btn btn-sm btn-outline-light js-editar-consulta"><i class="bi bi-pencil"></i> Editar</button></td></tr>
           </tbody></table></div>
         <nav class="mt-3" aria-label="Páginas de consultas">
           <ul class="pagination justify-content-center m-0">
@@ -312,14 +324,40 @@
 <!-- REGISTROS (ventanas modales) -->
 <div class="modal fade" id="modal-usuario" tabindex="-1" aria-labelledby="modal-usuario-titulo" aria-hidden="true">
   <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down">
-    <form class="modal-content js-registro">
+    <form id="form-usuario" class="modal-content js-registro">
       <div class="modal-header">
         <h3 class="modal-title" id="modal-usuario-titulo">Nuevo usuario</h3>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
       <div class="modal-body d-grid gap-2">
         <label class="form-label">Nombre completo <input class="form-control"></label>
-        <label class="form-label">Rol <select class="form-select"><option>Administrador</option><option>Odontóloga</option><option>Asistente</option><option>Recepción</option></select></label>
+        <label class="form-label">Rol <select name="rol" class="form-select"><option>Administrador</option><option>Odontóloga</option><option>Asistente</option><option>Recepción</option></select></label>
+        <div id="usuario-profesional" class="d-grid gap-1">
+          <label class="form-label">Profesional asociado (opcional) <select name="profesional" class="form-select" aria-describedby="usuario-profesional-ayuda"></select></label>
+          <small id="usuario-profesional-ayuda" class="muted">Si esta persona también atiende pacientes, asócielo para que sus registros queden a su nombre.</small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal fade" id="modal-profesional" tabindex="-1" aria-labelledby="modal-profesional-titulo" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down">
+    <form id="form-profesional" class="modal-content js-propio">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-profesional-titulo">Nuevo profesional</h3>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body d-grid gap-2">
+        <label class="form-label">Nombre completo <input name="nombre" class="form-control" maxlength="80" autocomplete="off" required></label>
+        <label class="form-label">N° de colegiatura (COP) <input name="cop" class="form-control" inputmode="numeric" pattern="[0-9]+" maxlength="8" autocomplete="off" title="Solo dígitos" required></label>
+        <label class="form-label">Especialidad (opcional) <input name="especialidad" class="form-control" maxlength="60" autocomplete="off"></label>
+        <label class="form-label">Celular (opcional) <input name="celular" type="tel" class="form-control" inputmode="tel" maxlength="20" autocomplete="off"></label>
+        <label class="form-label">Estado <select name="estado" class="form-select"><option>Activo</option><option>Inactivo</option></select></label>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cancelar</button>
@@ -366,7 +404,7 @@
             <div class="col-sm-4"><label class="form-label">DNI <input name="nuevoDni" class="form-control" inputmode="numeric" autocomplete="off"></label></div>
           </div>
         </fieldset>
-        <label class="form-label">Profesional <select name="profesional" class="form-select"><option>Dra. Ejemplo</option><option>Dra. Muestra</option></select></label>
+        <label class="form-label">Profesional <select name="profesional" class="form-select" required></select></label>
         <label class="form-label">Fecha y hora <input name="fecha" type="datetime-local" class="form-control" required></label>
         <fieldset class="consulta-motivos">
           <legend>Motivo</legend>
