@@ -18,6 +18,7 @@ function mostrar() {
 
   $$(".view").forEach((v) => v.classList.toggle("show", v === vista));
   $$(".sidebar a").forEach((a) => a.classList.toggle("active", a.hash === location.hash));
+  if (vista?.id === "inicio") actualizarInicio(); // el panel se recalcula cada vez que se entra
 
   bootstrap.Offcanvas.getInstance($("#menu"))?.hide();
   window.scrollTo(0, 0);
@@ -266,13 +267,46 @@ $("#tabla-consultas").addEventListener("click", (event) => {
   formConsulta.elements.fecha.value = fila.dataset.fecha;
   formConsulta.elements.estado.value = fila.cells[3].textContent.trim();
   formConsulta.dataset.profesional = fila.dataset.profesional || ""; // el select se llena al abrir (ver Profesionales)
+  consultaEditando = fila;
   $("#modal-consulta-titulo").textContent = "Editar consulta";
   modalConsulta.show();
+});
+
+// Guardar (demo, solo en memoria): agrega la fila nueva o actualiza la que se edita, y recalcula Inicio
+let consultaEditando = null; // fila de #tabla-consultas que se edita; null = nueva
+const badgeConsulta = (estado) =>
+  `<span class="badge ${estado === "Terminado" ? "text-bg-success" : "text-bg-warning"}">${escapar(estado)}</span>`;
+
+function nuevaFilaConsulta() {
+  const numero = Math.max(0, ...[...$$("#tabla-consultas tr")].map((f) => Number(f.cells[0].textContent))) + 1;
+  const fila = document.createElement("tr");
+  fila.innerHTML =
+    `<td>${numero}</td><td></td><td></td><td></td>` +
+    `<td><button type="button" class="btn btn-sm btn-outline-light js-editar-consulta"><i class="bi bi-pencil"></i> Editar</button></td>`;
+  $("#tabla-consultas").append(fila);
+  return fila;
+}
+
+formConsulta.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const campos = formConsulta.elements;
+  const encontrado = buscarPaciente(campos.paciente.value);
+  const fila = consultaEditando || nuevaFilaConsulta();
+  fila.dataset.fecha = campos.fecha.value;
+  fila.dataset.profesional = campos.profesional.value;
+  fila.cells[1].textContent = encontrado ? encontrado.nombre : campos.nuevoNombre.value.trim();
+  fila.cells[2].textContent = fechaCorta(campos.fecha.value.slice(0, 10));
+  fila.cells[3].innerHTML = badgeConsulta(campos.estado.value);
+  modalConsulta.hide(); // al ocultarse se limpia el formulario
+  filtrarConsultas();
+  actualizarInicio();
+  avisar("Consulta guardada · Demo: no se guardan datos");
 });
 
 // Al cerrar, el formulario vuelve a ser «Nueva consulta» y queda vacío
 $("#modal-consulta").addEventListener("hidden.bs.modal", () => {
   formConsulta.reset();
+  consultaEditando = null;
   delete formConsulta.dataset.profesional;
   $("#modal-consulta-titulo").textContent = "Nueva consulta";
   validarConsulta();
@@ -699,6 +733,40 @@ $("#modal-usuario").addEventListener("show.bs.modal", () => {
 });
 
 listarProfesionales();
+
+// ---------- Inicio ----------
+// Panel del día calculado desde #tabla-consultas (consultas de hoy) y cajas (caja de hoy); nada se escribe a mano.
+function actualizarInicio() {
+  const hoy = diaHace(0);
+  const consultasHoy = [...$$("#tabla-consultas tr")]
+    .filter((fila) => fila.dataset.fecha?.slice(0, 10) === hoy)
+    .map((fila) => ({
+      hora: fila.dataset.fecha.slice(11, 16),
+      paciente: fila.cells[1].textContent.trim(),
+      profesional: buscarProfesional(fila.dataset.profesional)?.nombre || "—",
+      estado: fila.cells[3].textContent.trim(),
+    }))
+    .sort((a, b) => a.hora.localeCompare(b.hora));
+  const cajaHoy = cajas.find((caja) => caja.fecha === hoy);
+
+  $("#ini-consultas").textContent = consultasHoy.length;
+  $("#ini-pendientes").textContent = consultasHoy.filter((c) => c.estado === "Pendiente").length;
+  $("#ini-cobrado").textContent = soles(cajaHoy ? sumar(cajaHoy.pagos) : 0);
+  $("#ini-caja").textContent = cajaHoy ? cajaHoy.estado : "Sin abrir";
+
+  $("#ini-vacio").classList.toggle("d-none", consultasHoy.length > 0);
+  $("#ini-tabla").classList.toggle("d-none", consultasHoy.length === 0);
+  // En celular el profesional va debajo del paciente; desde tablet tiene su propia columna
+  $("#ini-agenda").innerHTML = consultasHoy
+    .map(
+      (c) =>
+        `<tr><td>${escapar(c.hora)}</td>` +
+        `<td>${escapar(c.paciente)}<small class="muted d-block d-sm-none">${escapar(c.profesional)}</small></td>` +
+        `<td class="d-none d-sm-table-cell">${escapar(c.profesional)}</td>` +
+        `<td>${badgeConsulta(c.estado)}</td></tr>`
+    )
+    .join("");
+}
 
 window.addEventListener("hashchange", mostrar);
 aplicarMarca();

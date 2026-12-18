@@ -70,18 +70,23 @@
 
     <section id="inicio" class="view">
       <h2>Inicio</h2>
+      <!-- Panel del día: los números se calculan desde Consultas y Caja (ver actualizarInicio en script.js) -->
       <div class="row g-3 mb-3">
-        <div class="col-6 col-xl-3"><div class="card stat">Atenciones hoy<b>6</b></div></div>
-        <div class="col-6 col-xl-3"><div class="card stat">Ingresos hoy<b>S/ 610</b></div></div>
-        <div class="col-6 col-xl-3"><div class="card stat">Pacientes<b>248</b></div></div>
-        <div class="col-6 col-xl-3"><div class="card stat">Caja<b>Abierta</b></div></div>
+        <div class="col-6 col-lg-3"><div class="card stat h-100">Consultas hoy<b id="ini-consultas">0</b></div></div>
+        <div class="col-6 col-lg-3"><div class="card stat h-100">Pendientes<b id="ini-pendientes">0</b></div></div>
+        <div class="col-6 col-lg-3"><div class="card stat h-100">Cobrado hoy<b id="ini-cobrado">S/ 0.00</b></div></div>
+        <div class="col-6 col-lg-3"><div class="card stat h-100">Caja<b id="ini-caja">Sin abrir</b></div></div>
       </div>
-      <div class="card p-3"><h3>Agenda de hoy</h3><div class="table-responsive"><table class="table">
-        <tr><th>Hora</th><th>Paciente</th><th>Motivo</th><th>Estado</th></tr>
-        <tr><td>09:00</td><td>Paciente Uno</td><td>Limpieza</td><td><span class="badge text-bg-success">Atendida</span></td></tr>
-        <tr><td>10:00</td><td>Paciente Dos</td><td>Curación</td><td><span class="badge text-bg-success">Atendida</span></td></tr>
-        <tr><td>17:00</td><td>Paciente Seis</td><td>Evaluación</td><td><span class="badge text-bg-warning">Pendiente</span></td></tr>
-      </table></div></div>
+      <div class="ini-accesos mb-3" role="group" aria-label="Accesos rápidos">
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modal-consulta"><i class="bi bi-calendar-plus"></i> Nueva consulta</button>
+        <button type="button" class="btn btn-outline-light" data-bs-toggle="modal" data-bs-target="#modal-paciente"><i class="bi bi-person-plus"></i> Nuevo paciente</button>
+      </div>
+      <div class="card p-3"><h3>Agenda de hoy</h3>
+        <p id="ini-vacio" class="muted text-center m-0 py-2 d-none">No hay consultas programadas para hoy</p>
+        <div id="ini-tabla" class="table-responsive"><table class="table align-middle">
+          <thead><tr><th>Hora</th><th>Paciente</th><th class="d-none d-sm-table-cell">Profesional</th><th>Estado</th></tr></thead>
+          <tbody id="ini-agenda"></tbody></table></div>
+      </div>
     </section>
 
     <section id="usuarios" class="view">
@@ -121,6 +126,8 @@
             <tr data-paciente="1"><td>Paciente Uno</td><td>00000001</td><td>900 000 001</td><td><button type="button" class="btn btn-sm btn-outline-light js-ver"><i class="bi bi-eye"></i> Ver</button> <button type="button" class="btn btn-sm btn-outline-light js-editar"><i class="bi bi-pencil"></i> Editar</button></td></tr>
             <tr data-paciente="2"><td>Paciente Dos</td><td>00000002</td><td>900 000 002</td><td><button type="button" class="btn btn-sm btn-outline-light js-ver"><i class="bi bi-eye"></i> Ver</button> <button type="button" class="btn btn-sm btn-outline-light js-editar"><i class="bi bi-pencil"></i> Editar</button></td></tr>
             <tr data-paciente="3"><td>Paciente Tres</td><td>00000003</td><td>900 000 003</td><td><button type="button" class="btn btn-sm btn-outline-light js-ver"><i class="bi bi-eye"></i> Ver</button> <button type="button" class="btn btn-sm btn-outline-light js-editar"><i class="bi bi-pencil"></i> Editar</button></td></tr>
+            <tr data-paciente="4"><td>Paciente Cuatro</td><td>00000004</td><td>900 000 004</td><td><button type="button" class="btn btn-sm btn-outline-light js-ver"><i class="bi bi-eye"></i> Ver</button> <button type="button" class="btn btn-sm btn-outline-light js-editar"><i class="bi bi-pencil"></i> Editar</button></td></tr>
+            <tr data-paciente="5"><td>Paciente Cinco</td><td>00000005</td><td>900 000 005</td><td><button type="button" class="btn btn-sm btn-outline-light js-ver"><i class="bi bi-eye"></i> Ver</button> <button type="button" class="btn btn-sm btn-outline-light js-editar"><i class="bi bi-pencil"></i> Editar</button></td></tr>
           </tbody></table></div>
       </div>
     </section>
@@ -187,6 +194,11 @@
             <tr data-dias="1" data-hora="10:30" data-profesional="2"><td>2</td><td>Paciente Dos</td><td></td><td><span class="badge text-bg-success">Terminado</span></td><td><button type="button" class="btn btn-sm btn-outline-light js-editar-consulta"><i class="bi bi-pencil"></i> Editar</button></td></tr>
             <tr data-fecha="2026-12-14T11:00" data-profesional="1"><td>3</td><td>Paciente Tres</td><td></td><td><span class="badge text-bg-success">Terminado</span></td><td><button type="button" class="btn btn-sm btn-outline-light js-editar-consulta"><i class="bi bi-pencil"></i> Editar</button></td></tr>
             <tr data-fecha="2026-12-13T16:00" data-profesional="2"><td>4</td><td>Paciente Uno</td><td></td><td><span class="badge text-bg-success">Terminado</span></td><td><button type="button" class="btn btn-sm btn-outline-light js-editar-consulta"><i class="bi bi-pencil"></i> Editar</button></td></tr>
+            <tr data-dias="0" data-hora="08:30" data-profesional="2"><td>5</td><td>Paciente Uno</td><td></td><td><span class="badge text-bg-success">Terminado</span></td><td><button type="button" class="btn btn-sm btn-outline-light js-editar-consulta"><i class="bi bi-pencil"></i> Editar</button></td></tr>
+            <tr data-dias="0" data-hora="10:00" data-profesional="1"><td>6</td><td>Paciente Dos</td><td></td><td><span class="badge text-bg-success">Terminado</span></td><td><button type="button" class="btn btn-sm btn-outline-light js-editar-consulta"><i class="bi bi-pencil"></i> Editar</button></td></tr>
+            <tr data-dias="0" data-hora="11:00" data-profesional="2"><td>7</td><td>Paciente Tres</td><td></td><td><span class="badge text-bg-success">Terminado</span></td><td><button type="button" class="btn btn-sm btn-outline-light js-editar-consulta"><i class="bi bi-pencil"></i> Editar</button></td></tr>
+            <tr data-dias="0" data-hora="12:00" data-profesional="1"><td>8</td><td>Paciente Cuatro</td><td></td><td><span class="badge text-bg-success">Terminado</span></td><td><button type="button" class="btn btn-sm btn-outline-light js-editar-consulta"><i class="bi bi-pencil"></i> Editar</button></td></tr>
+            <tr data-dias="0" data-hora="15:00" data-profesional="2"><td>9</td><td>Paciente Cinco</td><td></td><td><span class="badge text-bg-success">Terminado</span></td><td><button type="button" class="btn btn-sm btn-outline-light js-editar-consulta"><i class="bi bi-pencil"></i> Editar</button></td></tr>
           </tbody></table></div>
         <nav class="mt-3" aria-label="Páginas de consultas">
           <ul class="pagination justify-content-center m-0">
@@ -390,7 +402,7 @@
 
 <div class="modal fade" id="modal-consulta" tabindex="-1" aria-labelledby="modal-consulta-titulo" aria-hidden="true">
   <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down">
-    <form id="form-consulta" class="modal-content js-registro">
+    <form id="form-consulta" class="modal-content">
       <div class="modal-header">
         <h3 class="modal-title" id="modal-consulta-titulo">Nueva consulta</h3>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
